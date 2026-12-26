@@ -63,6 +63,27 @@ public class Mod implements ClientModInitializer {
     }
 
     static int color() {
+        int rgb = COLORS[config.color];
+        return rgb != -1 ? rgb
+                : java.awt.Color.HSBtoRGB((System.currentTimeMillis() % 3000) / 3000f, 0.7f, 1f) & 0xFFFFFF;
+    }
+
+    static Style style() {
+        return Style.EMPTY.withFont(new StyleSpriteSource.Font(Identifier.ofVanilla(FONTS[config.font])));
+    }
+
+    private static void draw(DrawContext context) {
+        String visible = line();
+        if (config.inWorld || visible == null) return;
+
+        var client = MinecraftClient.getInstance();
+        var renderer = client.textRenderer;
+        Text part = Text.literal(visible).setStyle(style());
+
+        int sw = context.getScaledWindowWidth(), sh = context.getScaledWindowHeight();
+        int width = renderer.getWidth(part);
+        float scale = Math.min(config.size, (sw - 20f) / Math.max(1, width));
+        float y = config.position == 0 ? sh - 75 - 9 * scale : config.position == 1 ? sh * 0.6f : 30;
         int rgb = color();
 
         var matrices = context.getMatrices();
