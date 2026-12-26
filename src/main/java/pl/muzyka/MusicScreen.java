@@ -64,6 +64,7 @@ public class MusicScreen extends Screen {
             button(right, y + 96, () -> "Tło na ekranie: " + (c.background ? "tak" : "nie"), () -> c.background = !c.background);
             stepper(x, y + 120, () -> "Pisanie: " + (c.typing >= 100 ? "od razu" : (int) c.typing + " zn/s"),
                     d -> c.typing = clamp(c.typing + d * 10, 10, 100));
+            stepper(right, y + 120, () -> "Odległość: " + num(c.distance), d -> c.distance = clamp(c.distance + d, 3, 20));
         } else if (page == 2) {
             button(x, y, () -> "Kolor nieba: " + Mod.SKY_NAMES[c.sky], () -> c.sky = (c.sky + 1) % Mod.SKY.length);
             button(right, y, () -> "Zorza polarna: " + yes(c.aurora), () -> c.aurora = !c.aurora);

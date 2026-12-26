@@ -12,6 +12,7 @@ public class Config {
     public int ver = 0;
     public boolean notes = true, sparks = true;
     public float life = 5f;
+    public float distance = 8f;
     public float gap = 1f;
 
     public boolean follow = true, aurora = true, shooting = true;
@@ -55,6 +56,7 @@ public class Config {
         if (ver < 2) { color = 6; sky = 10; inWorld = true; words = true; ver = 2; }
         if (ver < 3) { font = 0; typing = 20; sky = 10; sparks = true; ver = 3; }
         if (ver < 4) { position = 1; ver = 4; }
+        if (ver < 5) { follow = false; distance = 8; ver = 5; }
         if (presets == null || presets.length != 3) presets = new String[3];
         return this;
     }
