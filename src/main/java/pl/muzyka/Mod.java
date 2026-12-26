@@ -17,14 +17,14 @@ import java.nio.file.Files;
 
 public class Mod implements ClientModInitializer {
     static Config config;
-    static final String[] FONTS = {"default", "uniform", "alt", "illageralt", "muzyka:bungee", "muzyka:roboto"};
-    static final String[] FONT_NAMES = {"Zwykła", "Cienka", "Zaklęcia", "Illager", "Bungee", "Roboto"};
+    static final String[] FONTS = {"default", "uniform", "muzyka:roboto", "muzyka:poppins", "muzyka:bebas", "muzyka:comic", "muzyka:lobster", "muzyka:pacifico", "muzyka:bungee"};
+    static final String[] FONT_NAMES = {"Minecraft", "Minecraft cienka", "Roboto", "Poppins", "Bebas", "Comic", "Lobster", "Pacifico", "Bungee"};
     static final int[] COLORS = {0xFFFFFF, 0xFFFF55, 0x55FF55, 0x55FFFF, 0xFF55FF, 0xFF5555, -1, 0x4460F0};
     static final String[] COLOR_NAMES = {"Biały", "Żółty", "Zielony", "Błękitny", "Różowy", "Czerwony", "Tęcza", "Niebieski"};
     static final String[] POSITIONS = {"Dół", "Środek", "Góra"};
 
-    static final int[] SKY = {0, 0xC02020, 0xFF8020, 0xFFE040, 0x30C050, 0x40E0FF, 0x7030C0, 0xFF70C0, 0x000000, -1, -2};
-    static final String[] SKY_NAMES = {"Normalne", "Czerwone", "Pomarańcz", "Żółte", "Zielone", "Błękitne", "Fiolet", "Różowe", "Czarne", "Tęcza", "Zachód"};
+    static final int[] SKY = {0, 0xC02020, 0xFF8020, 0xFFE040, 0x30C050, 0x40E0FF, 0x7030C0, 0xFF70C0, 0x000000, -1, -2, -3, -4, -5};
+    static final String[] SKY_NAMES = {"Normalne", "Czerwone", "Pomarańcz", "Żółte", "Zielone", "Błękitne", "Fiolet", "Różowe", "Czarne", "Tęcza", "Zachód", "Galaktyka", "Zorza", "Wata cukrowa"};
 
     @Override
     public void onInitializeClient() {
@@ -38,6 +38,7 @@ public class Mod implements ClientModInitializer {
                 "key.muzyka.open", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_M, category));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (key.wasPressed()) client.setScreen(new MusicScreen());
+            Player.setPaused(client.isPaused());
             Hologram.tick(client);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Player.stop());

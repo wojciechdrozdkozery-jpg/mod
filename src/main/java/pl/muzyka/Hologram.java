@@ -30,6 +30,7 @@ public class Hologram {
 
     static void tick(MinecraftClient client) {
         tickWords(client);
+        sparks(client);
         String text = Mod.config.words ? null : Mod.line();
         if (!Mod.config.inWorld || text == null || client.world == null || client.player == null) {
             if (stand != null && client.world != null && stand.getEntityWorld() == client.world)
@@ -57,6 +58,16 @@ public class Hologram {
         stand.setCustomName(Text.literal(text).setStyle(Mod.style().withColor(Mod.color())));
         stand.setPosition(x, y, z);
         if (create) client.world.addEntity(stand);
+    }
+
+    private static void sparks(MinecraftClient client) {
+        if (!Mod.config.sparks || Mod.config.sky == 0 || client.isPaused() || client.world == null
+                || client.player == null || client.world.getRegistryKey() != World.OVERWORLD
+                || random.nextInt(2) != 0) return;
+        var p = client.player;
+        client.world.addParticleClient(ParticleTypes.END_ROD,
+                p.getX() + (random.nextDouble() - 0.5) * 40, p.getY() + 6 + random.nextDouble() * 12,
+                p.getZ() + (random.nextDouble() - 0.5) * 40, 0, -0.02, 0);
     }
 
     private static void remove(MinecraftClient client, Entity e) {
@@ -97,7 +108,10 @@ public class Hologram {
             slots = layout(client, lines.get(i).text().trim().split("\\s+"));
         }
 
-        double step = Math.min(0.4, (end - start) * 0.6 / Math.max(1, slots.size()));
+        // słowa rozłożone na większość linijki, żeby nie wyprzedzały śpiewu
+        int count = Math.max(1, slots.size());
+        double step = Math.max(0.25, Math.min(0.9, (end - start) * 0.75 / count)) * c.gap;
+        step = Math.min(step, (end - start) * 0.85 / count);
         for (int k = 0; k < slots.size(); k++) {
             double born = start + k * step;
             if (born <= time && !words.containsKey(k)) spawn(client, k, born);

@@ -30,12 +30,25 @@ public class Lyrics {
                 best = search(parts[i].trim(), duration, 8);
             List<Line> result = parse(best);
             if (result.isEmpty()) result = subtitles(link, ytdlp);
-            lines = result;
+            lines = merge(result);
             status = result.isEmpty() ? "Nie znaleziono napisów" : "";
         } catch (Exception e) {
-            lines = subtitles(link, ytdlp);
+            lines = merge(subtitles(link, ytdlp));
             status = lines.isEmpty() ? "Nie udało się pobrać napisów" : "";
         }
+    }
+
+    /** Bardzo krótkie linijki łączy z następną, żeby napisy nie migały. */
+    private static List<Line> merge(List<Line> in) {
+        List<Line> out = new ArrayList<>();
+        for (Line l : in) {
+            Line last = out.isEmpty() ? null : out.get(out.size() - 1);
+            if (last != null && !last.text().isBlank() && !l.text().isBlank() && l.time() - last.time() < 1.8
+                    && (last.text() + " " + l.text()).split("\\s+").length <= 9)
+                out.set(out.size() - 1, new Line(last.time(), last.text() + " " + l.text()));
+            else out.add(l);
+        }
+        return out;
     }
 
     private static String search(String q, double duration, double maxDiff) throws Exception {

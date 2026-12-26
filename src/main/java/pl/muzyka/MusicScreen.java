@@ -54,6 +54,8 @@ public class MusicScreen extends Screen {
             button(x + 160, y + 72, () -> "Cień na ekranie: " + (c.shadow ? "tak" : "nie"), () -> c.shadow = !c.shadow);
             button(x, y + 96, () -> "Położenie: " + Mod.POSITIONS[c.position], () -> c.position = (c.position + 1) % 3);
             button(x + 160, y + 96, () -> "Tło na ekranie: " + (c.background ? "tak" : "nie"), () -> c.background = !c.background);
+            button(x, y + 144, () -> "Iskry na niebie: " + (c.sparks ? "tak" : "nie"), () -> c.sparks = !c.sparks);
+            stepper(x + 160, y + 120, () -> "Odstęp słów: " + num(c.gap), d -> c.gap = clamp(c.gap + d * 0.25f, 0.5f, 2.5f));
             stepper(x, y + 120, () -> "Pisanie: " + (c.typing >= 100 ? "od razu" : (int) c.typing + " zn/s"),
                     d -> c.typing = clamp(c.typing + d * 10, 10, 100));
         }
@@ -105,7 +107,7 @@ public class MusicScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        context.fill(width / 2 - 165, 4, width / 2 + 165, 196, 0xA0100820);
+        context.fill(width / 2 - 165, 4, width / 2 + 165, 216, 0xA0100820);
         super.render(context, mouseX, mouseY, delta);
         int rainbow = java.awt.Color.HSBtoRGB((System.currentTimeMillis() % 4000) / 4000f, 0.6f, 1f);
         context.drawCenteredTextWithShadow(textRenderer, "♫ Muzyka z napisami ♫", width / 2, 9, rainbow);

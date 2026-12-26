@@ -10,8 +10,9 @@ public class Config {
     public boolean background = true, shadow = true, lyrics = true, inWorld = true, words = true;
     public int sky = 0;
     public int ver = 0;
-    public boolean notes = true;
+    public boolean notes = true, sparks = true;
     public float life = 5f;
+    public float gap = 1f;
 
     static Path dir;
 
@@ -26,6 +27,7 @@ public class Config {
     /** Jednorazowo ustawia tęczę, zachód i latające słowa. */
     private Config upgrade() {
         if (ver < 2) { color = 6; sky = 10; inWorld = true; words = true; ver = 2; }
+        if (ver < 3) { font = 0; typing = 20; sky = 10; sparks = true; ver = 3; }
         return this;
     }
 

@@ -13,6 +13,17 @@ public class Player {
     private static volatile SourceDataLine line;
     private static volatile List<Process> processes;
     private static volatile float tempo = 1f;
+    private static volatile boolean paused;
+
+    /** Menu Escape zatrzymuje muzykę razem z napisami. */
+    static synchronized void setPaused(boolean value) {
+        if (value == paused) return;
+        paused = value;
+        if (line != null) {
+            if (value) line.stop();
+            else line.start();
+        }
+    }
 
     /** Pozycja w utworze w sekundach, -1 gdy nic nie gra. */
     static double position() {
@@ -76,6 +87,7 @@ public class Player {
                 processes = ps;
                 tempo = speed;
                 line = l;
+                paused = false;
                 l.start();
             }
             InputStream in = ps.get(1).getInputStream();
@@ -90,11 +102,17 @@ public class Player {
                     buf[i] = (byte) o;
                     buf[i + 1] = (byte) (o >> 8);
                 }
-                l.write(buf, 0, n - n % 4);
+                // zatrzymana linia może przyjąć tylko część danych: reszty nie gubimy
+                for (int off = 0, len = n - n % 4; off < len && id == session; ) {
+                    int written = l.write(buf, off, len - off);
+                    off += written;
+                    if (written == 0) Thread.sleep(10);
+                }
                 if (!any) { any = true; status = "Gra: " + out[0]; }
             }
             if (id != session) return;
             if (!any) throw new Exception("brak dźwięku z linku");
+            while (paused && id == session) Thread.sleep(50);
             l.drain();
             stop();
         } catch (Exception e) {
