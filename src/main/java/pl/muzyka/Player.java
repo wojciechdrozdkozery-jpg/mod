@@ -49,13 +49,16 @@ public class Player {
         try {
             status = "Ładowanie...";
             Process info = new ProcessBuilder(tool("yt-dlp"), "--no-playlist", "--encoding", "utf-8",
-                    "--print", "%(title)s", "--print", "%(duration)s", "--", link)
+                    "--print", "%(title)s", "--print", "%(duration)s",
+                    "--print", "%(artist|)s", "--print", "%(track|)s", "--", link)
                     .redirectError(ProcessBuilder.Redirect.DISCARD).start();
             String[] out = new String(info.getInputStream().readAllBytes(), StandardCharsets.UTF_8).split("\\R");
             if (info.waitFor() != 0) throw new Exception("yt-dlp nie otworzył linku");
             double duration = 0;
             try { duration = Double.parseDouble(out[1]); } catch (Exception ignored) {}
             if (id != session) return;
+            String song = out.length > 3 && !out[2].isBlank() && !out[3].isBlank() ? out[2] + " " + out[3] : "";
+            Lyrics.song = song;
             Lyrics.load(query.isBlank() ? out[0] : query, duration, link, tool("yt-dlp"));
 
             var download = new ProcessBuilder(tool("yt-dlp"), "--no-playlist", "-q", "-f", "bestaudio/best", "-o", "-", "--", link)

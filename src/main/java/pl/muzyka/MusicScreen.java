@@ -15,31 +15,36 @@ public class MusicScreen extends Screen {
 
     @Override
     protected void init() {
-        int x = width / 2 - 155, y = 8;
-        field(x, y, "Link do muzyki", c.link, s -> c.link = s.trim());
-        field(x, y + 24, "Wykonawca i tytuł (opcjonalnie)", c.title, s -> c.title = s);
-        button(x, y + 48, () -> "▶ Graj", () -> {
+        int x = width / 2 - 155, y = 2;
+        var link = field(x, y, "Link do muzyki", c.link, s -> {});
+        var title = field(x, y + 22, "Tytuł ręcznie (nieobowiązkowe)", c.title, s -> c.title = s);
+        link.setChangedListener(s -> {
+            if (!s.trim().equals(c.link)) title.setText("");
+            c.link = s.trim();
+        });
+        button(x, y + 44, () -> "▶ Graj", () -> {
             if (!c.link.isEmpty()) Player.play(c.link, c.title, c.tempo);
         });
-        button(x + 160, y + 48, () -> "■ Stop", Player::stop);
+        button(x + 160, y + 44, () -> "■ Stop", Player::stop);
 
-        button(x, y + 72, () -> "Czcionka: " + Mod.FONT_NAMES[c.font], () -> c.font = (c.font + 1) % Mod.FONTS.length);
-        button(x + 160, y + 72, () -> "Kolor: " + Mod.COLOR_NAMES[c.color], () -> c.color = (c.color + 1) % Mod.COLORS.length);
-        button(x, y + 96, () -> "Położenie: " + Mod.POSITIONS[c.position], () -> c.position = (c.position + 1) % 3);
-        button(x + 160, y + 96, () -> "Tło: " + (c.background ? "tak" : "nie"), () -> c.background = !c.background);
+        button(x, y + 66, () -> "Czcionka: " + Mod.FONT_NAMES[c.font], () -> c.font = (c.font + 1) % Mod.FONTS.length);
+        button(x + 160, y + 66, () -> "Kolor: " + Mod.COLOR_NAMES[c.color], () -> c.color = (c.color + 1) % Mod.COLORS.length);
+        button(x, y + 88, () -> "Położenie: " + Mod.POSITIONS[c.position], () -> c.position = (c.position + 1) % 3);
+        button(x + 160, y + 88, () -> "Tło: " + (c.background ? "tak" : "nie"), () -> c.background = !c.background);
 
-        stepper(x, y + 120, () -> "Wielkość: " + num(c.size), d -> c.size = clamp(c.size + d * 0.25f, 0.5f, 5));
-        stepper(x + 160, y + 120, () -> "Pisanie: " + (c.typing >= 100 ? "od razu" : (int) c.typing + " zn/s"),
+        stepper(x, y + 110, () -> "Wielkość: " + num(c.size), d -> c.size = clamp(c.size + d * 0.25f, 0.5f, 5));
+        stepper(x + 160, y + 110, () -> "Pisanie: " + (c.typing >= 100 ? "od razu" : (int) c.typing + " zn/s"),
                 d -> c.typing = clamp(c.typing + d * 10, 10, 100));
-        stepper(x, y + 144, () -> "Tempo: " + num(c.tempo), d -> c.tempo = clamp(c.tempo + d * 0.1f, 0.5f, 2));
-        stepper(x + 160, y + 144, () -> "Przesunięcie: " + num(c.offset) + " s", d -> c.offset = clamp(c.offset + d * 0.5f, -30, 30));
-        stepper(x, y + 168, () -> "Głośność: " + c.volume, d -> {
+        stepper(x, y + 132, () -> "Tempo: " + num(c.tempo), d -> c.tempo = clamp(c.tempo + d * 0.1f, 0.5f, 2));
+        stepper(x + 160, y + 132, () -> "Przesunięcie: " + num(c.offset) + " s", d -> c.offset = clamp(c.offset + d * 0.5f, -30, 30));
+        stepper(x, y + 154, () -> "Głośność: " + c.volume, d -> {
             c.volume = (int) clamp(c.volume + d * 10, 0, 100);
             Player.volume = c.volume;
         });
-        button(x + 160, y + 168, () -> "Cień: " + (c.shadow ? "tak" : "nie"), () -> c.shadow = !c.shadow);
-        button(x, y + 192, () -> "Napisy: " + (c.lyrics ? "włączone" : "wyłączone"), () -> c.lyrics = !c.lyrics);
-        button(x + 160, y + 192, () -> "Niebo: " + Mod.SKY_NAMES[c.sky], () -> c.sky = (c.sky + 1) % Mod.SKY.length);
+        button(x + 160, y + 154, () -> "Cień: " + (c.shadow ? "tak" : "nie"), () -> c.shadow = !c.shadow);
+        button(x, y + 176, () -> "Napisy: " + (c.lyrics ? "włączone" : "wyłączone"), () -> c.lyrics = !c.lyrics);
+        button(x + 160, y + 176, () -> "Niebo: " + Mod.SKY_NAMES[c.sky], () -> c.sky = (c.sky + 1) % Mod.SKY.length);
+        button(x + 80, y + 198, () -> "Napisy: " + (c.inWorld ? "w świecie" : "na ekranie"), () -> c.inWorld = !c.inWorld);
     }
 
     private static float clamp(float v, float min, float max) {
@@ -48,13 +53,14 @@ public class MusicScreen extends Screen {
 
     private static String num(float v) { return String.format(Locale.ROOT, "%.2f", v); }
 
-    private void field(int x, int y, String hint, String value, java.util.function.Consumer<String> set) {
+    private TextFieldWidget field(int x, int y, String hint, String value, java.util.function.Consumer<String> set) {
         var f = new TextFieldWidget(textRenderer, x, y, 310, 20, Text.literal(hint));
         f.setMaxLength(500);
         f.setText(value);
         f.setPlaceholder(Text.literal(hint));
         f.setChangedListener(set);
         addDrawableChild(f);
+        return f;
     }
 
     private void button(int x, int y, Supplier<String> label, Runnable action) {
@@ -79,8 +85,8 @@ public class MusicScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredTextWithShadow(textRenderer, Player.status, width / 2, 222, 0xFFFFFFFF);
-        context.drawCenteredTextWithShadow(textRenderer, Lyrics.status, width / 2, 232, 0xFFFFFF55);
+        context.drawCenteredTextWithShadow(textRenderer, Player.status, width / 2, height - 20, 0xFFFFFFFF);
+        context.drawCenteredTextWithShadow(textRenderer, Lyrics.status, width / 2, height - 10, 0xFFFFFF55);
     }
 
     @Override

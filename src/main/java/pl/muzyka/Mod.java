@@ -38,42 +38,32 @@ public class Mod implements ClientModInitializer {
                 "key.muzyka.open", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_M, category));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (key.wasPressed()) client.setScreen(new MusicScreen());
+            Hologram.tick(client);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Player.stop());
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> Player.stop());
         HudElementRegistry.addLast(Identifier.of("muzyka", "lyrics"), (context, counter) -> draw(context));
     }
 
-    private static void draw(DrawContext context) {
-        if (!config.lyrics) return;
+    /** Aktualnie widoczny fragment napisów albo null. */
+    static String line() {
         double pos = Player.position();
-        if (pos < 0) return;
+        if (!config.lyrics || pos < 0) return null;
         double time = pos + config.offset;
         Lyrics.Line current = null;
         for (Lyrics.Line l : Lyrics.lines) {
             if (l.time() > time) break;
             current = l;
         }
-        if (current == null || current.text().isEmpty()) return;
-
+        if (current == null || current.text().isEmpty()) return null;
         String text = current.text();
         int shown = config.typing >= 100 ? text.length()
                 : (int) Math.min(text.length(), (time - current.time()) * config.typing);
-        if (shown <= 0) return;
+        return shown <= 0 ? null : text.substring(0, shown);
+    }
 
-        var client = MinecraftClient.getInstance();
-        var renderer = client.textRenderer;
-        Style style = Style.EMPTY.withFont(new StyleSpriteSource.Font(Identifier.ofVanilla(FONTS[config.font])));
-        Text full = Text.literal(text).setStyle(style);
-        Text part = Text.literal(text.substring(0, shown)).setStyle(style);
-
-        int sw = context.getScaledWindowWidth(), sh = context.getScaledWindowHeight();
-        int width = renderer.getWidth(full);
-        float scale = Math.min(config.size, (sw - 20f) / Math.max(1, width));
-        float y = config.position == 0 ? sh - 75 - 9 * scale : config.position == 1 ? sh * 0.6f : 30;
-
-        int rgb = COLORS[config.color];
-        if (rgb == -1) rgb = java.awt.Color.HSBtoRGB((System.currentTimeMillis() % 3000) / 3000f, 0.7f, 1f);
+    static int color() {
+        int rgb = color();
 
         var matrices = context.getMatrices();
         matrices.pushMatrix();
