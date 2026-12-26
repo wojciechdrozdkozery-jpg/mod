@@ -7,7 +7,8 @@ public class Config {
     public String link = "", title = "";
     public int font = 0, color = 0, position = 0, volume = 70;
     public float size = 1.5f, tempo = 1.0f, offset = 0f, typing = 30f;
-    public boolean background = true, shadow = true;
+    public boolean background = true, shadow = true, lyrics = true;
+    public int sky = 0;
 
     static Path dir;
 

@@ -1,0 +1,1 @@
+{"required":true,"package":"pl.muzyka.mixin","compatibilityLevel":"JAVA_21","client":["SkyMixin"],"injectors":{"defaultRequire":1}}

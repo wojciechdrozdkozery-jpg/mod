@@ -14,7 +14,7 @@ public class Lyrics {
     static volatile String status = "";
     private static final Pattern LRC = Pattern.compile("\\[(\\d+):(\\d+(?:\\.\\d+)?)\\](.*)");
 
-    static void load(String title, double duration) {
+    static void load(String title, double duration, String link, String ytdlp) {
         lines = List.of();
         status = "Szukam napisów...";
         try {
@@ -33,16 +33,41 @@ public class Lyrics {
                         ? Math.abs(o.get("duration").getAsDouble() - duration) : 0;
                 if (diff < bestDiff) { bestDiff = diff; best = o.get("syncedLyrics").getAsString(); }
             }
-            List<Line> result = new ArrayList<>();
-            if (best != null) for (String s : best.split("\n")) {
-                Matcher m = LRC.matcher(s.trim());
-                if (m.matches()) result.add(new Line(
-                        Integer.parseInt(m.group(1)) * 60 + Double.parseDouble(m.group(2)), m.group(3).trim()));
-            }
+            List<Line> result = parse(best);
+            if (result.isEmpty()) result = parse(subtitles(link, ytdlp));
             lines = result;
             status = result.isEmpty() ? "Brak napisów - wpisz: wykonawca tytuł" : "";
         } catch (Exception e) {
-            status = "Nie udało się pobrać napisów";
+            lines = parse(subtitles(link, ytdlp));
+            status = lines.isEmpty() ? "Nie udało się pobrać napisów" : "";
+        }
+    }
+
+    private static List<Line> parse(String lrc) {
+        List<Line> result = new ArrayList<>();
+        if (lrc != null) for (String s : lrc.split("\n")) {
+            Matcher m = LRC.matcher(s.trim());
+            if (m.matches()) result.add(new Line(
+                    Integer.parseInt(m.group(1)) * 60 + Double.parseDouble(m.group(2)), m.group(3).trim()));
+        }
+        return result;
+    }
+
+    /** Napisy dodane do filmu (np. na YouTube), gdy baza LRCLIB nic nie ma. */
+    private static String subtitles(String link, String ytdlp) {
+        try {
+            var dir = java.nio.file.Files.createTempDirectory("muzyka");
+            var p = new ProcessBuilder(ytdlp, "--no-playlist", "--skip-download", "--write-subs",
+                    "--sub-langs", "pl,en", "--convert-subs", "lrc",
+                    "-o", dir.resolve("sub").toString(), "--", link)
+                    .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+            if (!p.waitFor(30, java.util.concurrent.TimeUnit.SECONDS)) p.destroyForcibly();
+            try (var files = java.nio.file.Files.list(dir)) {
+                var f = files.filter(x -> x.toString().endsWith(".lrc")).sorted(Comparator.reverseOrder()).findFirst();
+                return f.isPresent() ? java.nio.file.Files.readString(f.get()) : null;
+            }
+        } catch (Exception e) {
+            return null;
         }
     }
 }

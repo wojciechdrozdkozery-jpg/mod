@@ -15,7 +15,7 @@ public class MusicScreen extends Screen {
 
     @Override
     protected void init() {
-        int x = width / 2 - 155, y = 20;
+        int x = width / 2 - 155, y = 8;
         field(x, y, "Link do muzyki", c.link, s -> c.link = s.trim());
         field(x, y + 24, "Wykonawca i tytuł (opcjonalnie)", c.title, s -> c.title = s);
         button(x, y + 48, () -> "▶ Graj", () -> {
@@ -32,12 +32,14 @@ public class MusicScreen extends Screen {
         stepper(x + 160, y + 120, () -> "Pisanie: " + (c.typing >= 100 ? "od razu" : (int) c.typing + " zn/s"),
                 d -> c.typing = clamp(c.typing + d * 10, 10, 100));
         stepper(x, y + 144, () -> "Tempo: " + num(c.tempo), d -> c.tempo = clamp(c.tempo + d * 0.1f, 0.5f, 2));
-        stepper(x + 160, y + 144, () -> "Napisy: " + num(c.offset) + " s", d -> c.offset = clamp(c.offset + d * 0.5f, -30, 30));
+        stepper(x + 160, y + 144, () -> "Przesunięcie: " + num(c.offset) + " s", d -> c.offset = clamp(c.offset + d * 0.5f, -30, 30));
         stepper(x, y + 168, () -> "Głośność: " + c.volume, d -> {
             c.volume = (int) clamp(c.volume + d * 10, 0, 100);
             Player.volume = c.volume;
         });
         button(x + 160, y + 168, () -> "Cień: " + (c.shadow ? "tak" : "nie"), () -> c.shadow = !c.shadow);
+        button(x, y + 192, () -> "Napisy: " + (c.lyrics ? "włączone" : "wyłączone"), () -> c.lyrics = !c.lyrics);
+        button(x + 160, y + 192, () -> "Niebo: " + Mod.SKY_NAMES[c.sky], () -> c.sky = (c.sky + 1) % Mod.SKY.length);
     }
 
     private static float clamp(float v, float min, float max) {
@@ -77,8 +79,8 @@ public class MusicScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredTextWithShadow(textRenderer, Player.status, width / 2, 214, 0xFFFFFFFF);
-        context.drawCenteredTextWithShadow(textRenderer, Lyrics.status, width / 2, 225, 0xFFFFFF55);
+        context.drawCenteredTextWithShadow(textRenderer, Player.status, width / 2, 222, 0xFFFFFFFF);
+        context.drawCenteredTextWithShadow(textRenderer, Lyrics.status, width / 2, 232, 0xFFFFFF55);
     }
 
     @Override

@@ -56,7 +56,7 @@ public class Player {
             double duration = 0;
             try { duration = Double.parseDouble(out[1]); } catch (Exception ignored) {}
             if (id != session) return;
-            Lyrics.load(query.isBlank() ? out[0] : query, duration);
+            Lyrics.load(query.isBlank() ? out[0] : query, duration, link, tool("yt-dlp"));
 
             var download = new ProcessBuilder(tool("yt-dlp"), "--no-playlist", "-q", "-f", "bestaudio/best", "-o", "-", "--", link)
                     .redirectError(ProcessBuilder.Redirect.DISCARD);

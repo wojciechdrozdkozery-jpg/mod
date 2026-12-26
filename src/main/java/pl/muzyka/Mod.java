@@ -23,6 +23,9 @@ public class Mod implements ClientModInitializer {
     static final String[] COLOR_NAMES = {"Biały", "Żółty", "Zielony", "Błękitny", "Różowy", "Czerwony", "Tęcza"};
     static final String[] POSITIONS = {"Dół", "Środek", "Góra"};
 
+    static final int[] SKY = {0, 0xC02020, 0xFF8020, 0xFFE040, 0x30C050, 0x40E0FF, 0x7030C0, 0xFF70C0, 0x000000, -1};
+    static final String[] SKY_NAMES = {"Normalne", "Czerwone", "Pomarańcz", "Żółte", "Zielone", "Błękitne", "Fiolet", "Różowe", "Czarne", "Tęcza"};
+
     @Override
     public void onInitializeClient() {
         Config.dir = FabricLoader.getInstance().getConfigDir().resolve("muzyka");
@@ -42,6 +45,7 @@ public class Mod implements ClientModInitializer {
     }
 
     private static void draw(DrawContext context) {
+        if (!config.lyrics) return;
         double pos = Player.position();
         if (pos < 0) return;
         double time = pos + config.offset;
