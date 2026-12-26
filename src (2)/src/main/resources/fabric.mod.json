@@ -1,0 +1,4 @@
+{"schemaVersion":1,"id":"muzyka","version":"1.0.0","name":"Muzyka z napisami","environment":"client",
+"entrypoints":{"client":["pl.muzyka.Mod"]},
+"mixins":["muzyka.mixins.json"],
+"depends":{"fabricloader":">=0.18.1","minecraft":"1.21.11","fabric-api":"*","java":">=21"}}
