@@ -19,12 +19,14 @@ import java.util.*;
 public class Hologram {
     private static ArmorStandEntity stand;
 
-    private static final double LIFE = 3.0;
-    private static final Map<String, Word> words = new HashMap<>();
+    private static int lineIndex = -1;
+    private static List<Slot> slots = List.of();
+    private static final Map<Integer, Word> words = new HashMap<>();
     private static final Random random = new Random();
     private static int nextId = -800000;
 
-    private record Word(DisplayEntity.TextDisplayEntity entity, double born, String text, float scale, int color) {}
+    private record Word(DisplayEntity.TextDisplayEntity entity, double born, String text, float scale, int color, int k) {}
+    private record Slot(String text, float scale, Vec3d at) {}
 
     static void tick(MinecraftClient client) {
         tickWords(client);
@@ -68,59 +70,115 @@ public class Hologram {
         boolean on = c.inWorld && c.words && c.lyrics && pos >= 0 && client.world != null && client.player != null;
         double time = pos + c.offset;
 
+        var lines = Lyrics.lines;
+        int i = -1;
+        while (on && i + 1 < lines.size() && lines.get(i + 1).time() <= time) i++;
+        double start = 0, end = 0;
+        if (i >= 0) {
+            start = lines.get(i).time();
+            end = start + c.life;
+            if (i + 1 < lines.size()) end = Math.min(end, lines.get(i + 1).time());
+        }
+        boolean visible = i >= 0 && time < end && !lines.get(i).text().isBlank();
+
+        // stare słowa znikają zanim pojawią się nowe, więc nic na siebie nie nachodzi
+        boolean changed = i != lineIndex;
         words.values().removeIf(w -> {
-            double age = time - w.born();
-            boolean dead = !on || age < 0 || age > LIFE || w.entity().getEntityWorld() != client.world;
+            boolean dead = changed || !visible || time < w.born() || w.entity().getEntityWorld() != client.world;
             if (dead) remove(client, w.entity());
             return dead;
         });
-        if (!on) return;
+        if (!visible) {
+            lineIndex = -1;
+            return;
+        }
+        if (changed) {
+            lineIndex = i;
+            slots = layout(client, lines.get(i).text().trim().split("\\s+"));
+        }
 
-        var lines = Lyrics.lines;
-        int i = -1;
-        while (i + 1 < lines.size() && lines.get(i + 1).time() <= time) i++;
-        if (i >= 0 && !lines.get(i).text().isBlank()) {
-            var line = lines.get(i);
-            String[] parts = line.text().trim().split("\\s+");
-            double length = i + 1 < lines.size() ? lines.get(i + 1).time() - line.time() : 4;
-            double step = Math.min(0.45, length / (parts.length + 0.5));
-            for (int k = 0; k < parts.length; k++) {
-                double born = line.time() + k * step;
-                String key = i + ":" + k;
-                if (born <= time && time - born < 0.3 && !words.containsKey(key)) spawn(client, key, parts[k], k, born);
+        double step = Math.min(0.4, (end - start) * 0.6 / Math.max(1, slots.size()));
+        for (int k = 0; k < slots.size(); k++) {
+            double born = start + k * step;
+            if (born <= time && !words.containsKey(k)) spawn(client, k, born);
+        }
+        for (Word w : words.values()) update(w, time - w.born(), end - time);
+    }
+
+    /** Układa słowa linijki w rzędach, każde na własnym miejscu. */
+    private static List<Slot> layout(MinecraftClient client, String[] parts) {
+        final double maxWidth = 9, maxHeight = 4.5, gap = 0.35;
+        int n = parts.length;
+        float[] scale = new float[n];
+        double[] width = new double[n];
+        for (int k = 0; k < n; k++) {
+            int px = client.textRenderer.getWidth(Text.literal(parts[k]).setStyle(Mod.style()));
+            scale[k] = (float) (Mod.config.size * (1.6 + random.nextDouble() * 1.4));
+            width[k] = px * 0.025 * scale[k] * 1.15;
+            if (width[k] > maxWidth) {
+                scale[k] *= (float) (maxWidth / width[k]);
+                width[k] = maxWidth;
             }
         }
 
-        for (Word w : words.values()) update(w, time - w.born());
+        List<int[]> rows = new ArrayList<>(); // {od, do}
+        List<Double> heights = new ArrayList<>();
+        double total = 0;
+        for (int from = 0, to; from < n; from = to) {
+            double used = width[from], tallest = scale[from];
+            for (to = from + 1; to < n && used + gap + width[to] <= maxWidth; to++) {
+                used += gap + width[to];
+                tallest = Math.max(tallest, scale[to]);
+            }
+            rows.add(new int[]{from, to});
+            heights.add(tallest * 0.3 + 0.15);
+            total += tallest * 0.3 + 0.15;
+        }
+        double shrink = Math.min(1, maxHeight / total);
+
+        var player = client.player;
+        Vec3d forward = Vec3d.fromPolar(0, player.getYaw());
+        Vec3d right = new Vec3d(-forward.z, 0, forward.x);
+        Vec3d center = new Vec3d(player.getX(), player.getEyeY() - 0.8, player.getZ()).add(forward.multiply(7));
+
+        Slot[] result = new Slot[n];
+        double top = total * shrink;
+        for (int r = 0; r < rows.size(); r++) {
+            int from = rows.get(r)[0], to = rows.get(r)[1];
+            top -= heights.get(r) * shrink;
+            double rowWidth = gap * (to - from - 1);
+            for (int k = from; k < to; k++) rowWidth += width[k];
+            double x = -rowWidth * shrink / 2 + (random.nextDouble() - 0.5) * 0.8;
+            for (int k = from; k < to; k++) {
+                double w = width[k] * shrink;
+                Vec3d at = center.add(right.multiply(x + w / 2)).add(0, top, 0);
+                result[k] = new Slot(parts[k], (float) (scale[k] * shrink), at);
+                x += w + gap * shrink;
+            }
+        }
+        return List.of(result);
     }
 
-    private static void update(Word w, double age) {
-        // wyskoczenie z lekkim przestrzeleniem
+    private static void update(Word w, double age, double left) {
+        // wyskoczenie z lekkim przestrzeleniem, na końcu znikanie
         double t = Math.min(age / 0.2, 1) - 1;
         float scale = (float) (w.scale() * Math.max(0.2, 1 + 2.7 * t * t * t + 1.7 * t * t));
         ((DisplayInvoker) (Object) w.entity()).muzyka$transform(
                 new AffineTransformation(null, null, new Vector3f(scale, scale, scale), null));
-        // pod koniec przechodzi w fiolet i znika
-        double fade = Math.max(0, Math.min((age - (LIFE - 1.2)) / 1.2, 1));
-        int rgb = 0;
-        for (int shift = 0; shift <= 16; shift += 8) {
-            int from = (w.color() >> shift) & 255, to = (0x9A30D0 >> shift) & 255;
-            rgb |= (int) (from + (to - from) * fade) << shift;
+        double fade = 1 - Math.max(0, Math.min(left / 0.35, 1));
+        int rgb = w.color();
+        if (Mod.COLORS[Mod.config.color] == -1) {
+            float hue = (System.currentTimeMillis() % 4000) / 4000f + w.k() * 0.09f;
+            rgb = java.awt.Color.HSBtoRGB(hue, 0.75f, 1f) & 0xFFFFFF;
         }
         var text = (TextInvoker) (Object) w.entity();
         text.muzyka$text(Text.literal(w.text()).setStyle(Mod.style().withColor(rgb)));
         text.muzyka$opacity((byte) (int) (255 - 225 * fade));
     }
 
-    private static void spawn(MinecraftClient client, String key, String word, int k, double born) {
-        var player = client.player;
-        Vec3d forward = Vec3d.fromPolar(0, player.getYaw());
-        Vec3d right = new Vec3d(-forward.z, 0, forward.x);
-        double side = ((k % 3) - 1) * 2.2 + (random.nextDouble() - 0.5) * 1.2;
-        double up = random.nextDouble() * 2.0 - 0.7;
-        Vec3d at = new Vec3d(player.getX(), player.getEyeY() + up, player.getZ())
-                .add(forward.multiply(5.5 + random.nextDouble() * 1.5)).add(right.multiply(side));
-
+    private static void spawn(MinecraftClient client, int k, double born) {
+        Slot slot = slots.get(k);
+        Vec3d at = slot.at();
         var e = new DisplayEntity.TextDisplayEntity(EntityType.TEXT_DISPLAY, client.world);
         e.setId(nextId--);
         e.setPosition(at.x, at.y, at.z);
@@ -129,15 +187,11 @@ public class Hologram {
         text.muzyka$background(0);
         text.muzyka$flags((byte) 1); // cień
 
-        int base = Mod.color();
-        float[] hsb = java.awt.Color.RGBtoHSB((base >> 16) & 255, (base >> 8) & 255, base & 255, null);
-        int color = java.awt.Color.HSBtoRGB(hsb[0] + (random.nextFloat() - 0.6f) * 0.2f, hsb[1], hsb[2]) & 0xFFFFFF;
-        float scale = (float) (Mod.config.size * (1.6 + random.nextDouble() * 2.2));
-
-        Word w = new Word(e, born, word, scale, color);
-        update(w, 0);
+        Word w = new Word(e, born, slot.text(), slot.scale(), Mod.color(), k);
+        update(w, 0, 1);
         client.world.addEntity(e);
-        client.world.addParticleClient(ParticleTypes.NOTE, at.x, at.y + 1, at.z, random.nextDouble(), 0, 0);
-        words.put(key, w);
+        if (Mod.config.notes)
+            client.world.addParticleClient(ParticleTypes.NOTE, at.x, at.y + 1, at.z, random.nextDouble(), 0, 0);
+        words.put(k, w);
     }
 }

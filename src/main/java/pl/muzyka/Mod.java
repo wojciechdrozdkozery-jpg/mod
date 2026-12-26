@@ -23,8 +23,8 @@ public class Mod implements ClientModInitializer {
     static final String[] COLOR_NAMES = {"Biały", "Żółty", "Zielony", "Błękitny", "Różowy", "Czerwony", "Tęcza", "Niebieski"};
     static final String[] POSITIONS = {"Dół", "Środek", "Góra"};
 
-    static final int[] SKY = {0, 0xC02020, 0xFF8020, 0xFFE040, 0x30C050, 0x40E0FF, 0x7030C0, 0xFF70C0, 0x000000, -1};
-    static final String[] SKY_NAMES = {"Normalne", "Czerwone", "Pomarańcz", "Żółte", "Zielone", "Błękitne", "Fiolet", "Różowe", "Czarne", "Tęcza"};
+    static final int[] SKY = {0, 0xC02020, 0xFF8020, 0xFFE040, 0x30C050, 0x40E0FF, 0x7030C0, 0xFF70C0, 0x000000, -1, -2};
+    static final String[] SKY_NAMES = {"Normalne", "Czerwone", "Pomarańcz", "Żółte", "Zielone", "Błękitne", "Fiolet", "Różowe", "Czarne", "Tęcza", "Zachód"};
 
     @Override
     public void onInitializeClient() {

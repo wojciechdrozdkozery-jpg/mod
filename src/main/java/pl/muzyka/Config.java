@@ -9,15 +9,24 @@ public class Config {
     public float size = 1.5f, tempo = 1.0f, offset = 0f, typing = 30f;
     public boolean background = true, shadow = true, lyrics = true, inWorld = true, words = true;
     public int sky = 0;
+    public int ver = 0;
+    public boolean notes = true;
+    public float life = 5f;
 
     static Path dir;
 
     static Config load() {
         try {
             Config c = new Gson().fromJson(Files.readString(dir.resolve("config.json")), Config.class);
-            if (c != null) return c;
+            if (c != null) return c.upgrade();
         } catch (Exception ignored) {}
-        return new Config();
+        return new Config().upgrade();
+    }
+
+    /** Jednorazowo ustawia tęczę, zachód i latające słowa. */
+    private Config upgrade() {
+        if (ver < 2) { color = 6; sky = 10; inWorld = true; words = true; ver = 2; }
+        return this;
     }
 
     void save() {

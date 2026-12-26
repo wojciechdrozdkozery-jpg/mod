@@ -29,11 +29,11 @@ public class Lyrics {
             for (int i = parts.length - 1; i >= 0 && best == null && duration > 0; i--)
                 best = search(parts[i].trim(), duration, 8);
             List<Line> result = parse(best);
-            if (result.isEmpty()) result = parse(subtitles(link, ytdlp));
+            if (result.isEmpty()) result = subtitles(link, ytdlp);
             lines = result;
             status = result.isEmpty() ? "Nie znaleziono napisów" : "";
         } catch (Exception e) {
-            lines = parse(subtitles(link, ytdlp));
+            lines = subtitles(link, ytdlp);
             status = lines.isEmpty() ? "Nie udało się pobrać napisów" : "";
         }
     }
@@ -66,21 +66,37 @@ public class Lyrics {
         return result;
     }
 
-    /** Napisy dodane do filmu (np. na YouTube), gdy baza LRCLIB nic nie ma. */
-    private static String subtitles(String link, String ytdlp) {
+    /** Napisy z filmu (YouTube): najpierw dodane przez autora, potem automatyczne. */
+    private static List<Line> subtitles(String link, String ytdlp) {
+        List<Line> result = download(link, ytdlp, "--write-subs", "pl,en.*");
+        return result.isEmpty() ? download(link, ytdlp, "--write-auto-subs", ".*-orig") : result;
+    }
+
+    private static List<Line> download(String link, String ytdlp, String mode, String languages) {
+        List<Line> result = new ArrayList<>();
         try {
             var dir = java.nio.file.Files.createTempDirectory("muzyka");
-            var p = new ProcessBuilder(ytdlp, "--no-playlist", "--skip-download", "--write-subs",
-                    "--sub-langs", "pl,en", "--convert-subs", "lrc",
+            var p = new ProcessBuilder(ytdlp, "--no-playlist", "--skip-download", mode,
+                    "--sub-langs", languages, "--sub-format", "json3",
                     "-o", dir.resolve("sub").toString(), "--", link)
                     .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
             if (!p.waitFor(30, java.util.concurrent.TimeUnit.SECONDS)) p.destroyForcibly();
+            java.util.Optional<java.nio.file.Path> file;
             try (var files = java.nio.file.Files.list(dir)) {
-                var f = files.filter(x -> x.toString().endsWith(".lrc")).sorted(Comparator.reverseOrder()).findFirst();
-                return f.isPresent() ? java.nio.file.Files.readString(f.get()) : null;
+                file = files.filter(x -> x.toString().endsWith(".json3")).sorted(Comparator.reverseOrder()).findFirst();
             }
-        } catch (Exception e) {
-            return null;
-        }
+            if (file.isEmpty()) return result;
+            var json = JsonParser.parseString(java.nio.file.Files.readString(file.get())).getAsJsonObject();
+            for (JsonElement e : json.getAsJsonArray("events")) {
+                JsonObject o = e.getAsJsonObject();
+                if (!o.has("segs") || !o.has("tStartMs")) continue;
+                var text = new StringBuilder();
+                for (JsonElement seg : o.getAsJsonArray("segs"))
+                    if (seg.getAsJsonObject().has("utf8")) text.append(seg.getAsJsonObject().get("utf8").getAsString());
+                String clean = text.toString().replaceAll("\\[[^\\]]*\\]|♪", " ").replaceAll("\\s+", " ").trim();
+                if (!clean.isEmpty()) result.add(new Line(o.get("tStartMs").getAsDouble() / 1000, clean));
+            }
+        } catch (Exception ignored) {}
+        return result;
     }
 }
