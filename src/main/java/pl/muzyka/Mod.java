@@ -17,8 +17,8 @@ import java.nio.file.Files;
 
 public class Mod implements ClientModInitializer {
     static Config config;
-    static final String[] FONTS = {"default", "uniform", "alt", "illageralt"};
-    static final String[] FONT_NAMES = {"Zwykła", "Cienka", "Zaklęcia", "Illager"};
+    static final String[] FONTS = {"default", "uniform", "alt", "illageralt", "muzyka:bungee", "muzyka:roboto"};
+    static final String[] FONT_NAMES = {"Zwykła", "Cienka", "Zaklęcia", "Illager", "Bungee", "Roboto"};
     static final int[] COLORS = {0xFFFFFF, 0xFFFF55, 0x55FF55, 0x55FFFF, 0xFF55FF, 0xFF5555, -1};
     static final String[] COLOR_NAMES = {"Biały", "Żółty", "Zielony", "Błękitny", "Różowy", "Czerwony", "Tęcza"};
     static final String[] POSITIONS = {"Dół", "Środek", "Góra"};
@@ -69,7 +69,7 @@ public class Mod implements ClientModInitializer {
     }
 
     static Style style() {
-        return Style.EMPTY.withFont(new StyleSpriteSource.Font(Identifier.ofVanilla(FONTS[config.font])));
+        return Style.EMPTY.withFont(new StyleSpriteSource.Font(Identifier.of(FONTS[config.font])));
     }
 
     private static void draw(DrawContext context) {

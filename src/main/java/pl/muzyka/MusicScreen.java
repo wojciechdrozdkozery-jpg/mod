@@ -44,7 +44,11 @@ public class MusicScreen extends Screen {
         button(x + 160, y + 154, () -> "Cień: " + (c.shadow ? "tak" : "nie"), () -> c.shadow = !c.shadow);
         button(x, y + 176, () -> "Napisy: " + (c.lyrics ? "włączone" : "wyłączone"), () -> c.lyrics = !c.lyrics);
         button(x + 160, y + 176, () -> "Niebo: " + Mod.SKY_NAMES[c.sky], () -> c.sky = (c.sky + 1) % Mod.SKY.length);
-        button(x + 80, y + 198, () -> "Napisy: " + (c.inWorld ? "w świecie" : "na ekranie"), () -> c.inWorld = !c.inWorld);
+        button(x + 80, y + 198, () -> "Styl: " + (!c.inWorld ? "na ekranie" : c.words ? "latające słowa" : "linia w świecie"), () -> {
+            if (!c.inWorld) { c.inWorld = true; c.words = true; }
+            else if (c.words) c.words = false;
+            else c.inWorld = false;
+        });
     }
 
     private static float clamp(float v, float min, float max) {
