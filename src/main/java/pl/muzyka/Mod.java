@@ -1,0 +1,82 @@
+package pl.muzyka;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.*;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.text.*;
+import net.minecraft.util.Identifier;
+import org.lwjgl.glfw.GLFW;
+import java.nio.file.Files;
+
+public class Mod implements ClientModInitializer {
+    static Config config;
+    static final String[] FONTS = {"default", "uniform", "alt", "illageralt"};
+    static final String[] FONT_NAMES = {"Zwykła", "Cienka", "Zaklęcia", "Illager"};
+    static final int[] COLORS = {0xFFFFFF, 0xFFFF55, 0x55FF55, 0x55FFFF, 0xFF55FF, 0xFF5555, -1};
+    static final String[] COLOR_NAMES = {"Biały", "Żółty", "Zielony", "Błękitny", "Różowy", "Czerwony", "Tęcza"};
+    static final String[] POSITIONS = {"Dół", "Środek", "Góra"};
+
+    @Override
+    public void onInitializeClient() {
+        Config.dir = FabricLoader.getInstance().getConfigDir().resolve("muzyka");
+        try { Files.createDirectories(Config.dir); } catch (Exception ignored) {}
+        config = Config.load();
+        Player.volume = config.volume;
+
+        var category = KeyBinding.Category.create(Identifier.of("muzyka", "main"));
+        var key = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.muzyka.open", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_M, category));
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (key.wasPressed()) client.setScreen(new MusicScreen());
+        });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Player.stop());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> Player.stop());
+        HudElementRegistry.addLast(Identifier.of("muzyka", "lyrics"), (context, counter) -> draw(context));
+    }
+
+    private static void draw(DrawContext context) {
+        double pos = Player.position();
+        if (pos < 0) return;
+        double time = pos + config.offset;
+        Lyrics.Line current = null;
+        for (Lyrics.Line l : Lyrics.lines) {
+            if (l.time() > time) break;
+            current = l;
+        }
+        if (current == null || current.text().isEmpty()) return;
+
+        String text = current.text();
+        int shown = config.typing >= 100 ? text.length()
+                : (int) Math.min(text.length(), (time - current.time()) * config.typing);
+        if (shown <= 0) return;
+
+        var client = MinecraftClient.getInstance();
+        var renderer = client.textRenderer;
+        Style style = Style.EMPTY.withFont(new StyleSpriteSource.Font(Identifier.ofVanilla(FONTS[config.font])));
+        Text full = Text.literal(text).setStyle(style);
+        Text part = Text.literal(text.substring(0, shown)).setStyle(style);
+
+        int sw = context.getScaledWindowWidth(), sh = context.getScaledWindowHeight();
+        int width = renderer.getWidth(full);
+        float scale = Math.min(config.size, (sw - 20f) / Math.max(1, width));
+        float y = config.position == 0 ? sh - 75 - 9 * scale : config.position == 1 ? sh * 0.6f : 30;
+
+        int rgb = COLORS[config.color];
+        if (rgb == -1) rgb = java.awt.Color.HSBtoRGB((System.currentTimeMillis() % 3000) / 3000f, 0.7f, 1f);
+
+        var matrices = context.getMatrices();
+        matrices.pushMatrix();
+        matrices.translate(sw / 2f, y);
+        matrices.scale(scale, scale);
+        if (config.background) context.fill(-width / 2 - 3, -3, width / 2 + 3, 11, 0x90000000);
+        context.drawText(renderer, part, -width / 2, 0, 0xFF000000 | rgb, config.shadow);
+        matrices.popMatrix();
+    }
+}
