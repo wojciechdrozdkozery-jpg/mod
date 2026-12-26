@@ -43,7 +43,10 @@ public class Mod implements ClientModInitializer {
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Player.stop());
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> Player.stop());
-        HudElementRegistry.addLast(Identifier.of("muzyka", "lyrics"), (context, counter) -> draw(context));
+        HudElementRegistry.addLast(Identifier.of("muzyka", "lyrics"), (context, counter) -> {
+            draw(context);
+            Hud.draw(context);
+        });
     }
 
     /** Aktualnie widoczny fragment napisów albo null. */

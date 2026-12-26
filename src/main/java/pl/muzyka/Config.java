@@ -14,7 +14,33 @@ public class Config {
     public float life = 5f;
     public float gap = 1f;
 
+    public boolean follow = true, aurora = true, shooting = true;
+    public int trail = 0;
+    public boolean fps = true, smallText = true, songTitle = false;
+    public float hudSize = 0.8f;
+    public float fpsX = 0.5f, fpsY = 0.02f, textX = 0.5f, textY = 0.07f, titleX = 0.5f, titleY = 0.12f;
+    public String[] presets = new String[3];
+
     static Path dir;
+
+    private static final java.util.Set<String> NOT_IN_PRESET = java.util.Set.of("link", "title", "volume", "presets", "ver");
+
+    void savePreset(int slot) {
+        var json = new Gson().toJsonTree(this).getAsJsonObject();
+        NOT_IN_PRESET.forEach(json::remove);
+        presets[slot] = json.toString();
+        save();
+    }
+
+    void loadPreset(int slot) {
+        if (presets[slot] == null) return;
+        try {
+            Config saved = new Gson().fromJson(presets[slot], Config.class);
+            for (var field : Config.class.getFields())
+                if (!NOT_IN_PRESET.contains(field.getName())) field.set(this, field.get(saved));
+            save();
+        } catch (Exception ignored) {}
+    }
 
     static Config load() {
         try {
@@ -28,6 +54,8 @@ public class Config {
     private Config upgrade() {
         if (ver < 2) { color = 6; sky = 10; inWorld = true; words = true; ver = 2; }
         if (ver < 3) { font = 0; typing = 20; sky = 10; sparks = true; ver = 3; }
+        if (ver < 4) { position = 1; ver = 4; }
+        if (presets == null || presets.length != 3) presets = new String[3];
         return this;
     }
 

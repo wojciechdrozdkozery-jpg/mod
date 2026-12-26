@@ -13,15 +13,23 @@ public class MusicScreen extends Screen {
 
     MusicScreen() { super(Text.literal("Muzyka")); }
 
-    private static boolean looks = false; // otwarta zakładka
+    private static int page = 0; // otwarta zakładka
+    private static final String[] TABS = {"♫ Muzyka", "✎ Wygląd", "★ Niebo", "▣ Ekran"};
+    private static final String[] TRAILS = {"brak", "nutki", "serduszka", "iskry"};
 
     @Override
     protected void init() {
-        int x = width / 2 - 155, y = 22;
-        tab(x, "♫ Muzyka", false);
-        tab(x + 160, "✦ Wygląd", true);
-        y += 26;
-        if (!looks) {
+        int x = width / 2 - 155, right = x + 160, y = 48;
+        for (int i = 0; i < TABS.length; i++) {
+            int tab = i;
+            var b = ButtonWidget.builder(Text.literal(TABS[i]), w -> {
+                page = tab;
+                clearAndInit();
+            }).dimensions(x + i * 78, 22, 76, 20).build();
+            b.active = page != i;
+            addDrawableChild(b);
+        }
+        if (page == 0) {
             var link = field(x, y, "Link do muzyki", c.link, s -> {});
             var title = field(x, y + 24, "Tytuł ręcznie (nieobowiązkowe)", c.title, s -> c.title = s);
             link.setChangedListener(s -> {
@@ -31,44 +39,54 @@ public class MusicScreen extends Screen {
             button(x, y + 48, () -> "▶ Graj", () -> {
                 if (!c.link.isEmpty()) Player.play(c.link, c.title, c.tempo);
             });
-            button(x + 160, y + 48, () -> "■ Stop", Player::stop);
+            button(right, y + 48, () -> "■ Stop", Player::stop);
             stepper(x, y + 72, () -> "Głośność: " + c.volume, d -> {
                 c.volume = (int) clamp(c.volume + d * 10, 0, 100);
                 Player.volume = c.volume;
             });
-            stepper(x + 160, y + 72, () -> "Tempo: " + num(c.tempo), d -> c.tempo = clamp(c.tempo + d * 0.1f, 0.5f, 2));
+            stepper(right, y + 72, () -> "Tempo: " + num(c.tempo), d -> c.tempo = clamp(c.tempo + d * 0.1f, 0.5f, 2));
             button(x, y + 96, () -> "Napisy: " + (c.lyrics ? "włączone" : "wyłączone"), () -> c.lyrics = !c.lyrics);
-            stepper(x + 160, y + 96, () -> "Przesunięcie: " + num(c.offset) + " s", d -> c.offset = clamp(c.offset + d * 0.5f, -30, 30));
-        } else {
+            stepper(right, y + 96, () -> "Przesunięcie: " + num(c.offset) + " s", d -> c.offset = clamp(c.offset + d * 0.5f, -30, 30));
+        } else if (page == 1) {
             button(x, y, () -> "Styl: " + (!c.inWorld ? "na ekranie" : c.words ? "latające słowa" : "linia w świecie"), () -> {
                 if (!c.inWorld) { c.inWorld = true; c.words = true; }
                 else if (c.words) c.words = false;
                 else c.inWorld = false;
             });
-            button(x + 160, y, () -> "Niebo: " + Mod.SKY_NAMES[c.sky], () -> c.sky = (c.sky + 1) % Mod.SKY.length);
+            button(right, y, () -> "Słowa: " + (c.follow ? "idą ze mną" : "zostają"), () -> c.follow = !c.follow);
             button(x, y + 24, () -> "Czcionka: " + Mod.FONT_NAMES[c.font], () -> c.font = (c.font + 1) % Mod.FONTS.length);
-            button(x + 160, y + 24, () -> "Kolor: " + Mod.COLOR_NAMES[c.color], () -> c.color = (c.color + 1) % Mod.COLORS.length);
+            button(right, y + 24, () -> "Kolor: " + Mod.COLOR_NAMES[c.color], () -> c.color = (c.color + 1) % Mod.COLORS.length);
             stepper(x, y + 48, () -> "Wielkość: " + num(c.size), d -> c.size = clamp(c.size + d * 0.25f, 0.5f, 5));
-            stepper(x + 160, y + 48, () -> "Czas słów: " + num(c.life) + " s", d -> c.life = clamp(c.life + d * 0.5f, 1.5f, 8));
-            button(x, y + 72, () -> "Nutki: " + (c.notes ? "tak" : "nie"), () -> c.notes = !c.notes);
-            button(x + 160, y + 72, () -> "Cień na ekranie: " + (c.shadow ? "tak" : "nie"), () -> c.shadow = !c.shadow);
-            button(x, y + 96, () -> "Położenie: " + Mod.POSITIONS[c.position], () -> c.position = (c.position + 1) % 3);
-            button(x + 160, y + 96, () -> "Tło na ekranie: " + (c.background ? "tak" : "nie"), () -> c.background = !c.background);
-            button(x, y + 144, () -> "Iskry na niebie: " + (c.sparks ? "tak" : "nie"), () -> c.sparks = !c.sparks);
-            stepper(x + 160, y + 120, () -> "Odstęp słów: " + num(c.gap), d -> c.gap = clamp(c.gap + d * 0.25f, 0.5f, 2.5f));
+            button(right, y + 48, () -> "Położenie: " + Mod.POSITIONS[c.position], () -> c.position = (c.position + 1) % 3);
+            stepper(x, y + 72, () -> "Czas słów: " + num(c.life) + " s", d -> c.life = clamp(c.life + d * 0.5f, 1.5f, 8));
+            stepper(right, y + 72, () -> "Odstęp słów: " + num(c.gap), d -> c.gap = clamp(c.gap + d * 0.25f, 0.5f, 2.5f));
+            button(x, y + 96, () -> "Cień na ekranie: " + (c.shadow ? "tak" : "nie"), () -> c.shadow = !c.shadow);
+            button(right, y + 96, () -> "Tło na ekranie: " + (c.background ? "tak" : "nie"), () -> c.background = !c.background);
             stepper(x, y + 120, () -> "Pisanie: " + (c.typing >= 100 ? "od razu" : (int) c.typing + " zn/s"),
                     d -> c.typing = clamp(c.typing + d * 10, 10, 100));
+        } else if (page == 2) {
+            button(x, y, () -> "Kolor nieba: " + Mod.SKY_NAMES[c.sky], () -> c.sky = (c.sky + 1) % Mod.SKY.length);
+            button(right, y, () -> "Zorza polarna: " + yes(c.aurora), () -> c.aurora = !c.aurora);
+            button(x, y + 24, () -> "Spadające gwiazdy: " + yes(c.shooting), () -> c.shooting = !c.shooting);
+            button(right, y + 24, () -> "Iskry na niebie: " + yes(c.sparks), () -> c.sparks = !c.sparks);
+            button(x, y + 48, () -> "Nutki przy słowach: " + yes(c.notes), () -> c.notes = !c.notes);
+            button(right, y + 48, () -> "Aura: " + TRAILS[c.trail], () -> c.trail = (c.trail + 1) % TRAILS.length);
+        } else {
+            button(x, y, () -> "FPS: " + yes(c.fps), () -> c.fps = !c.fps);
+            button(right, y, () -> "Mały tekst: " + yes(c.smallText), () -> c.smallText = !c.smallText);
+            button(x, y + 24, () -> "Tytuł piosenki: " + yes(c.songTitle), () -> c.songTitle = !c.songTitle);
+            stepper(right, y + 24, () -> "Rozmiar: " + num(c.hudSize), d -> c.hudSize = clamp(c.hudSize + d * 0.1f, 0.5f, 2));
+            button(x + 80, y + 48, () -> "✥ Przesuń napisy", () -> client.setScreen(new DragScreen()));
+            for (int i = 0; i < 3; i++) {
+                int slot = i;
+                button(x, y + 76 + i * 22, () -> "Zapisz kombinację " + (slot + 1), () -> c.savePreset(slot));
+                button(right, y + 76 + i * 22, () -> c.presets[slot] == null ? "(puste)" : "Wczytaj " + (slot + 1),
+                        () -> c.loadPreset(slot));
+            }
         }
     }
 
-    private void tab(int x, String name, boolean value) {
-        var b = ButtonWidget.builder(Text.literal(name), w -> {
-            looks = value;
-            clearAndInit();
-        }).dimensions(x, 22, 150, 20).build();
-        b.active = looks != value;
-        addDrawableChild(b);
-    }
+    private static String yes(boolean value) { return value ? "tak" : "nie"; }
 
     private static float clamp(float v, float min, float max) {
         return Math.round(Math.max(min, Math.min(max, v)) * 100) / 100f;
@@ -90,6 +108,7 @@ public class MusicScreen extends Screen {
         addDrawableChild(ButtonWidget.builder(Text.literal(label.get()), b -> {
             action.run();
             b.setMessage(Text.literal(label.get()));
+            if (page == 3 && client.currentScreen == this) clearAndInit();
         }).dimensions(x, y, 150, 20).build());
     }
 
@@ -107,9 +126,12 @@ public class MusicScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        context.fill(width / 2 - 165, 4, width / 2 + 165, 216, 0xA0100820);
+        int left = width / 2 - 166, end = width / 2 + 166;
+        context.fillGradient(left, 2, end, 218, 0xE01A0B33, 0xE0071A2E);
+        int rainbow = 0xFF000000 | java.awt.Color.HSBtoRGB((System.currentTimeMillis() % 4000) / 4000f, 0.6f, 1f);
+        context.fill(left, 2, end, 4, rainbow);
+        context.fill(left, 216, end, 218, rainbow);
         super.render(context, mouseX, mouseY, delta);
-        int rainbow = java.awt.Color.HSBtoRGB((System.currentTimeMillis() % 4000) / 4000f, 0.6f, 1f);
         context.drawCenteredTextWithShadow(textRenderer, "♫ Muzyka z napisami ♫", width / 2, 9, rainbow);
         context.drawCenteredTextWithShadow(textRenderer, Player.status, width / 2, height - 20, 0xFFFFFFFF);
         context.drawCenteredTextWithShadow(textRenderer, Lyrics.status, width / 2, height - 10, 0xFFFFFF55);
