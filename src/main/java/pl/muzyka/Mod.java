@@ -19,8 +19,8 @@ public class Mod implements ClientModInitializer {
     static Config config;
     static final String[] FONTS = {"default", "uniform", "alt", "illageralt", "muzyka:bungee", "muzyka:roboto"};
     static final String[] FONT_NAMES = {"Zwykła", "Cienka", "Zaklęcia", "Illager", "Bungee", "Roboto"};
-    static final int[] COLORS = {0xFFFFFF, 0xFFFF55, 0x55FF55, 0x55FFFF, 0xFF55FF, 0xFF5555, -1};
-    static final String[] COLOR_NAMES = {"Biały", "Żółty", "Zielony", "Błękitny", "Różowy", "Czerwony", "Tęcza"};
+    static final int[] COLORS = {0xFFFFFF, 0xFFFF55, 0x55FF55, 0x55FFFF, 0xFF55FF, 0xFF5555, -1, 0x4460F0};
+    static final String[] COLOR_NAMES = {"Biały", "Żółty", "Zielony", "Błękitny", "Różowy", "Czerwony", "Tęcza", "Niebieski"};
     static final String[] POSITIONS = {"Dół", "Środek", "Góra"};
 
     static final int[] SKY = {0, 0xC02020, 0xFF8020, 0xFFE040, 0x30C050, 0x40E0FF, 0x7030C0, 0xFF70C0, 0x000000, -1};

@@ -2,6 +2,12 @@ package pl.muzyka;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.decoration.DisplayEntity;
+import net.minecraft.util.math.AffineTransformation;
+import org.joml.Vector3f;
+import pl.muzyka.mixin.DisplayInvoker;
+import pl.muzyka.mixin.TextInvoker;
 import net.minecraft.entity.decoration.ArmorStandEntity;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.text.Text;
@@ -13,12 +19,12 @@ import java.util.*;
 public class Hologram {
     private static ArmorStandEntity stand;
 
-    private static final double LIFE = 2.5;
+    private static final double LIFE = 3.0;
     private static final Map<String, Word> words = new HashMap<>();
     private static final Random random = new Random();
     private static int nextId = -800000;
 
-    private record Word(ArmorStandEntity entity, Vec3d base, double born, String text) {}
+    private record Word(DisplayEntity.TextDisplayEntity entity, double born, String text, float scale, int color) {}
 
     static void tick(MinecraftClient client) {
         tickWords(client);
@@ -51,7 +57,7 @@ public class Hologram {
         if (create) client.world.addEntity(stand);
     }
 
-    private static void remove(MinecraftClient client, ArmorStandEntity e) {
+    private static void remove(MinecraftClient client, Entity e) {
         if (client.world != null && e.getEntityWorld() == client.world)
             client.world.removeEntity(e.getId(), Entity.RemovalReason.DISCARDED);
     }
@@ -85,41 +91,53 @@ public class Hologram {
             }
         }
 
-        for (Word w : words.values()) {
-            double age = time - w.born();
-            double pop = 1 - Math.pow(1 - Math.min(age / 0.25, 1), 3);
-            w.entity().setPosition(w.base().x, w.base().y - 0.35 * (1 - pop) + age * 0.12, w.base().z);
-            // biały -> wybrany kolor, na końcu przygasa
-            double mix = Math.min(age / 0.5, 1), light = Math.min((LIFE - age) / 0.6, 1);
-            int target = Mod.color(), rgb = 0;
-            for (int shift = 0; shift <= 16; shift += 8) {
-                double channel = 255 + (((target >> shift) & 255) - 255) * mix;
-                rgb |= (int) (channel * Math.max(0.25, light)) << shift;
-            }
-            w.entity().setCustomName(Text.literal(w.text()).setStyle(Mod.style().withColor(rgb)));
-        }
+        for (Word w : words.values()) update(w, time - w.born());
     }
 
-    private static void spawn(MinecraftClient client, String key, String text, int k, double born) {
+    private static void update(Word w, double age) {
+        // wyskoczenie z lekkim przestrzeleniem
+        double t = Math.min(age / 0.2, 1) - 1;
+        float scale = (float) (w.scale() * Math.max(0.2, 1 + 2.7 * t * t * t + 1.7 * t * t));
+        ((DisplayInvoker) (Object) w.entity()).muzyka$transform(
+                new AffineTransformation(null, null, new Vector3f(scale, scale, scale), null));
+        // pod koniec przechodzi w fiolet i znika
+        double fade = Math.max(0, Math.min((age - (LIFE - 1.2)) / 1.2, 1));
+        int rgb = 0;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            int from = (w.color() >> shift) & 255, to = (0x9A30D0 >> shift) & 255;
+            rgb |= (int) (from + (to - from) * fade) << shift;
+        }
+        var text = (TextInvoker) (Object) w.entity();
+        text.muzyka$text(Text.literal(w.text()).setStyle(Mod.style().withColor(rgb)));
+        text.muzyka$opacity((byte) (int) (255 - 225 * fade));
+    }
+
+    private static void spawn(MinecraftClient client, String key, String word, int k, double born) {
         var player = client.player;
-        double distance = 6.0 / Mod.config.size;
         Vec3d forward = Vec3d.fromPolar(0, player.getYaw());
         Vec3d right = new Vec3d(-forward.z, 0, forward.x);
-        double side = ((k % 3) - 1 + (random.nextDouble() - 0.5) * 0.5) * distance * 0.28;
-        double up = (random.nextDouble() - 0.3) * distance * 0.22;
-        Vec3d at = new Vec3d(player.getX(), player.getEyeY() - 2.475 + up, player.getZ())
-                .add(forward.multiply(distance)).add(right.multiply(side));
-        var e = new ArmorStandEntity((World) client.world, at.x, at.y, at.z) {
-            @Override public boolean canHit() { return false; }
-            @Override public boolean isPushable() { return false; }
-        };
+        double side = ((k % 3) - 1) * 2.2 + (random.nextDouble() - 0.5) * 1.2;
+        double up = random.nextDouble() * 2.0 - 0.7;
+        Vec3d at = new Vec3d(player.getX(), player.getEyeY() + up, player.getZ())
+                .add(forward.multiply(5.5 + random.nextDouble() * 1.5)).add(right.multiply(side));
+
+        var e = new DisplayEntity.TextDisplayEntity(EntityType.TEXT_DISPLAY, client.world);
         e.setId(nextId--);
-        e.setInvisible(true);
-        e.setNoGravity(true);
-        e.setCustomNameVisible(true);
-        e.setCustomName(Text.literal(text).setStyle(Mod.style()));
+        e.setPosition(at.x, at.y, at.z);
+        ((DisplayInvoker) (Object) e).muzyka$billboard(DisplayEntity.BillboardMode.CENTER);
+        var text = (TextInvoker) (Object) e;
+        text.muzyka$background(0);
+        text.muzyka$flags((byte) 1); // cień
+
+        int base = Mod.color();
+        float[] hsb = java.awt.Color.RGBtoHSB((base >> 16) & 255, (base >> 8) & 255, base & 255, null);
+        int color = java.awt.Color.HSBtoRGB(hsb[0] + (random.nextFloat() - 0.6f) * 0.2f, hsb[1], hsb[2]) & 0xFFFFFF;
+        float scale = (float) (Mod.config.size * (1.6 + random.nextDouble() * 2.2));
+
+        Word w = new Word(e, born, word, scale, color);
+        update(w, 0);
         client.world.addEntity(e);
-        client.world.addParticleClient(ParticleTypes.NOTE, at.x, at.y + 2.8, at.z, random.nextDouble(), 0, 0);
-        words.put(key, new Word(e, at, born, text));
+        client.world.addParticleClient(ParticleTypes.NOTE, at.x, at.y + 1, at.z, random.nextDouble(), 0, 0);
+        words.put(key, w);
     }
 }
