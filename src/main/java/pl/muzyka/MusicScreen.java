@@ -20,7 +20,7 @@ public class MusicScreen extends Screen {
     private static final String[] TABS = {"Muzyka", "Wygląd", "Niebo", "Ekran", "Film", "Spotify", "Bajery"};
     private static final String[] VIDEO = {"wyłączony", "w rogu", "przede mną", "własne miejsce"};
     private static final String[] SWINGS = {"zwykłe", "obrót", "mocne", "pchnięcie", "podskok"};
-    private static final String[] ANIMS = {"wyskok", "spadanie", "z ziemi", "wir", "przybliżenie"};
+    private static final String[] ANIMS = {"wyskok", "spadanie", "z ziemi", "wir", "przybliżenie", "gumka", "fala"};
     private static final String[] TRAILS = {"brak", "nutki", "serduszka", "iskry"};
 
     @Override
@@ -40,7 +40,7 @@ public class MusicScreen extends Screen {
             clearAndInit();
         }).dimensions(width / 2 + 128, 5, 30, 15).build());
         if (page == 0) {
-            var link = field(x, y, "Link do muzyki", c.link, s -> {});
+            var link = field(x, y, "Link albo nazwa piosenki", c.link, s -> {});
             var title = field(x, y + 24, "Tytuł ręcznie (nieobowiązkowe)", c.title, s -> c.title = s);
             link.setChangedListener(s -> {
                 if (!s.trim().equals(c.link)) title.setText("");
@@ -57,6 +57,8 @@ public class MusicScreen extends Screen {
             stepper(right, y + 72, () -> "Tempo: " + num(c.tempo), d -> c.tempo = clamp(c.tempo + d * 0.1f, 0.5f, 2));
             button(x, y + 96, () -> "Napisy: " + (c.lyrics ? "włączone" : "wyłączone"), () -> c.lyrics = !c.lyrics);
             stepper(right, y + 96, () -> "Przesunięcie: " + num(c.offset) + " s", d -> c.offset = clamp(c.offset + d * 0.5f, -30, 30));
+            button(x, y + 120, () -> "Tłumaczenie PL: " + yes(c.translate), () -> c.translate = !c.translate);
+            button(right, y + 120, () -> "Waypointy i dodatki (B)", () -> client.setScreen(new ExtraScreen()));
         } else if (page == 1) {
             button(x, y, () -> "Styl: " + (!c.inWorld ? "na ekranie" : c.words ? "latające słowa" : "linia w świecie"), () -> {
                 if (!c.inWorld) { c.inWorld = true; c.words = true; }

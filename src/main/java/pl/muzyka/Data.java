@@ -1,0 +1,28 @@
+package pl.muzyka;
+
+import com.google.gson.Gson;
+import net.fabricmc.loader.api.FabricLoader;
+import java.nio.file.*;
+import java.util.*;
+
+public class Data {
+    public static class Point { String name, dim; int x, y, z; }
+    List<Point> points = new ArrayList<>();
+    String[] binds = {"", "", "", ""};
+    String[] notes = {"", "", "", "", ""};
+    boolean armor = true, waypoints = true, coords = true, wings = false;
+
+    private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("dodatki.json"); }
+
+    static Data load() {
+        try {
+            Data d = new Gson().fromJson(Files.readString(file()), Data.class);
+            if (d != null) return d;
+        } catch (Exception ignored) {}
+        return new Data();
+    }
+
+    void save() {
+        try { Files.writeString(file(), new Gson().toJson(this)); } catch (Exception ignored) {}
+    }
+}

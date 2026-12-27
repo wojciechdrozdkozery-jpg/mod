@@ -11,4 +11,6 @@ public interface DisplayInvoker {
     @Invoker("setBrightness") void muzyka$brightness(net.minecraft.entity.decoration.Brightness brightness);
     @Invoker("setViewRange") void muzyka$range(float range);
     @Invoker("setTransformation") void muzyka$transform(AffineTransformation t);
+    @Invoker("setInterpolationDuration") void muzyka$duration(int ticks);
+    @Invoker("setStartInterpolation") void muzyka$start(int ticks);
 }

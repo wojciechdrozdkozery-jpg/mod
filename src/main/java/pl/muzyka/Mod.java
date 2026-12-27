@@ -36,6 +36,7 @@ public class Mod implements ClientModInitializer {
         var category = KeyBinding.Category.create(Identifier.of("muzyka", "main"));
         var key = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.muzyka.open", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_M, category));
+        Extras.init(category);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (key.wasPressed()) client.setScreen(new MusicScreen());
             Player.setPaused(client.isPaused());
@@ -65,6 +66,8 @@ public class Mod implements ClientModInitializer {
         HudElementRegistry.addLast(Identifier.of("muzyka", "lyrics"), (context, counter) -> {
             draw(context);
             Hud.draw(context);
+            Extras.hud(context);
+            Translate.draw(context);
         });
     }
 

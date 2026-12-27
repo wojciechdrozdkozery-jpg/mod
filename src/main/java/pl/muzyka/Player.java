@@ -44,7 +44,9 @@ public class Player {
         playing = "";
     }
 
-    static synchronized void play(String link, String query, float speed) {
+    static synchronized void play(String input, String query, float speed) {
+        // bez "http" traktujemy wpis jako nazwę piosenki
+        String link = input.startsWith("http") ? input : "ytsearch1:" + input;
         stop();
         Mod.config.spotify = false;
         playing = link;

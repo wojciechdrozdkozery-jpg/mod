@@ -55,8 +55,8 @@ public class Recorder {
                 "-pix_fmt", "bgra", "-video_size", width + "x" + height, "-i", "pipe:0"));
         if (sound)
             command.addAll(List.of("-thread_queue_size", "512", "-f", "pulse", "-i", "@DEFAULT_MONITOR@",
-                    "-c:a", "aac", "-shortest"));
-        command.addAll(List.of("-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-b:a", "192k", "-shortest"));
+        command.addAll(List.of("-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
                 "-r", "20", output.toString()));
         return new ProcessBuilder(command)
                 .redirectOutput(ProcessBuilder.Redirect.DISCARD)
@@ -84,7 +84,7 @@ public class Recorder {
                 if (image == null) continue;
                 try {
                     if (process == null) {
-                        step = Math.max(1, (image.getWidth() + 1279) / 1280);
+                        step = Math.max(1, (image.getWidth() + 1919) / 1920);
                         width = image.getWidth() / step & ~1;
                         height = image.getHeight() / step & ~1;
                         buffer = ByteBuffer.allocate(width * height * 4).order(ByteOrder.LITTLE_ENDIAN);

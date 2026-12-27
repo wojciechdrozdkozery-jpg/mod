@@ -20,6 +20,7 @@ public class Config {
     public int swing = 0, breakFx = 0;
     public boolean equalizer = true;
     public int lang = 0, anim = 0;
+    public boolean translate = false;
     public boolean finale = true, floor = true;
     public float videoSize = 0.3f, videoX = 0.8f, videoY = 0.25f;
     public float gap = 1f;

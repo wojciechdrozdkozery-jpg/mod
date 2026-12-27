@@ -199,6 +199,8 @@ public class Words {
         if (c.anim == 2) { lift = (float) (-(1 - ease) * 2.5); pop = Math.max(0.2, ease); }
         if (c.anim == 3) { spin = (float) ((1 - ease) * Math.PI * 2); pop = Math.max(0.2, ease); }
         if (c.anim == 4) pop = 1 + (1 - ease) * 2.5;
+        if (c.anim == 5) pop = Math.max(0.2, 1 - Math.exp(-age * 9) * Math.cos(age * 22));
+        if (c.anim == 6) lift = (float) (Math.sin(age * 4 + w.number * 0.8) * 0.3);
         float scale = (float) (w.scale * f * pop * (0.3 + 0.7 * left));
 
         int rgb = Mod.color();
@@ -218,6 +220,9 @@ public class Words {
             // środek słowa w punkcie, kolejne warstwy w tył, w prawo i w dół
             var offset = new Vector3f(0.008f * scale * i, -0.125f * scale - 0.007f * scale * i, -0.015f * scale * i)
                     .rotate(rotation).add(0, drift + lift, 0);
+            // płynne przejście między tickami zamiast 20 skoków na sekundę
+            ((DisplayInvoker) (Object) e).muzyka$duration(1);
+            ((DisplayInvoker) (Object) e).muzyka$start(0);
             ((DisplayInvoker) (Object) e).muzyka$transform(
                     new AffineTransformation(offset, rotation, new Vector3f(scale, scale, scale), null));
             ((TextInvoker) (Object) e).muzyka$text(Text.literal(w.text)
