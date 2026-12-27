@@ -64,6 +64,9 @@ public class Player {
         return name;
     }
 
+    static volatile float duck = 1f;
+    static volatile boolean muffled;
+
     private static void run(int id, String link, String query, float speed) {
         try {
             status = "Ładowanie...";
@@ -102,15 +105,18 @@ public class Player {
             byte[] buf = new byte[4096];
             int n;
             boolean any = false;
+            float[] low = new float[2];
             while (id == session && (n = in.readNBytes(buf, 0, buf.length)) > 0) {
-                float v = volume / 100f;
+                float v = volume / 100f * duck;
                 long sum = 0;
                 for (int i = 0; i + 1 < n; i += 2)
                     sum += Math.abs((short) ((buf[i] & 0xff) | (buf[i + 1] << 8)));
                 level = sum / (float) Math.max(1, n / 2) / 8000f;
                 for (int i = 0; i + 1 < n; i += 2) {
                     short s = (short) ((buf[i] & 0xff) | (buf[i + 1] << 8));
-                    int o = (int) (s * v);
+                    int c = (i / 2) & 1;
+                    low[c] += 0.1f * (s - low[c]); // filtr dolnoprzepustowy
+                    int o = (int) ((muffled ? low[c] : s) * v);
                     buf[i] = (byte) o;
                     buf[i + 1] = (byte) (o >> 8);
                 }

@@ -43,9 +43,9 @@ public class ExtraScreen extends Screen {
                 y += 22;
             }
         } else if (tab == 1) {
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < 10; i++) {
                 int n = i;
-                field(x, 38 + i * 24, 308, "Bind " + (i + 1) + " (Numpad " + (i + 1) + "): /komenda lub wiadomość", d.binds[i], s -> d.binds[n] = s);
+                field(x + i / 5 * 156, 38 + i % 5 * 24, 152, "Bind " + (i + 1) + ": /komenda", d.binds[i], s -> d.binds[n] = s);
             }
         } else if (tab == 2) {
             for (int i = 0; i < 5; i++) {
@@ -53,15 +53,27 @@ public class ExtraScreen extends Screen {
                 field(x, 38 + i * 24, 308, "Notatka " + (i + 1), d.notes[i], s -> d.notes[n] = s);
             }
         } else {
+            int r = x + 156;
             toggle(x, 38, "Zbroja", d.armor, () -> d.armor = !d.armor);
-            toggle(x, 62, "Waypointy na ekranie", d.waypoints, () -> d.waypoints = !d.waypoints);
-            toggle(x, 86, "Współrzędne i Nether", d.coords, () -> d.coords = !d.coords);
-            toggle(x, 110, "Świetliste skrzydła (F5)", d.wings, () -> d.wings = !d.wings);
+            toggle(x, 60, "Waypointy", d.waypoints, () -> d.waypoints = !d.waypoints);
+            toggle(x, 82, "Współrzędne", d.coords, () -> d.coords = !d.coords);
+            toggle(x, 104, "Skrzydła (F5)", d.wings, () -> d.wings = !d.wings);
+            toggle(x, 126, "Czas mikstur", d.potions, () -> d.potions = !d.potions);
+            toggle(x, 148, "Cisza: mało życia", d.lowMute, () -> d.lowMute = !d.lowMute);
+            toggle(x, 170, "Dźwięk pod wodą", d.underwater, () -> d.underwater = !d.underwater);
+            toggle(r, 38, "Bez deszczu", d.noRain, () -> d.noRain = !d.noRain);
+            String[] times = {"serwera", "dzień", "zachód", "noc"};
+            button(r, 60, 152, "Pora: " + times[d.time], () -> { d.time = (d.time + 1) % 4; clearAndInit(); });
+            String[] crosshairs = {"zwykły", "krzyżyk", "kropka", "kółko"};
+            button(r, 82, 152, "Celownik: " + crosshairs[d.crosshair], () -> { d.crosshair = (d.crosshair + 1) % 4; clearAndInit(); });
+            toggle(r, 104, "Combo", d.combo, () -> d.combo = !d.combo);
+            toggle(r, 126, "Zasięg ciosu", d.reach, () -> d.reach = !d.reach);
+            toggle(r, 148, "Życie moba", d.mobHealth, () -> d.mobHealth = !d.mobHealth);
         }
     }
 
     private void toggle(int x, int y, String label, boolean on, Runnable change) {
-        button(x, y, 308, label + ": " + (on ? "wł." : "wył."), () -> { change.run(); clearAndInit(); });
+        button(x, y, 152, label + ": " + (on ? "wł." : "wył."), () -> { change.run(); clearAndInit(); });
     }
 
     private ButtonWidget button(int x, int y, int w, String label, Runnable action) {

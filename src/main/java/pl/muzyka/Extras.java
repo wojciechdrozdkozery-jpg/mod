@@ -33,12 +33,29 @@ public class Extras {
         data = Data.load();
         var menu = key("extras", GLFW.GLFW_KEY_B, category);
         zoom = key("zoom", GLFW.GLFW_KEY_C, category);
-        KeyBinding[] binds = new KeyBinding[4];
-        for (int i = 0; i < 4; i++) binds[i] = key("bind" + (i + 1), GLFW.GLFW_KEY_KP_1 + i, category);
+        KeyBinding[] binds = new KeyBinding[10];
+        for (int i = 0; i < 10; i++)
+            binds[i] = key("bind" + (i + 1), i < 9 ? GLFW.GLFW_KEY_KP_1 + i : GLFW.GLFW_KEY_KP_0, category);
+        Combat.init(category);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (menu.wasPressed()) client.setScreen(new ExtraScreen());
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 10; i++)
                 while (binds[i].wasPressed()) send(client, data.binds[i].trim());
+            Player.duck = data.lowMute && client.player != null && client.player.getHealth() <= 6 ? 0.15f : 1f;
+            Player.muffled = data.underwater && client.player != null && client.player.isSubmergedInWater();
+            if (client.world != null) {
+                if (data.noRain) {
+                    client.world.setRainGradient(0);
+                    client.world.setThunderGradient(0);
+                }
+                // zamrożona pora dnia, tylko u gracza
+                if (data.time > 0) client.world.setTime(client.world.getTime(), new long[]{6000, 12500, 18000}[data.time - 1], false);
+                if (data.seen < NewsScreen.VERSION && client.currentScreen == null) {
+                    data.seen = NewsScreen.VERSION;
+                    data.save();
+                    client.setScreen(new NewsScreen());
+                }
+            }
             if (data.wings && ++ticks % 6 == 0) wings(client);
         });
     }
@@ -78,6 +95,7 @@ public class Extras {
         var p = client.player;
         if (p == null || client.world == null || client.options.hudHidden) return;
         var font = client.textRenderer;
+        Combat.draw(context, client);
         int y = 24;
         String dim = dimension(client);
         if (data.coords) {

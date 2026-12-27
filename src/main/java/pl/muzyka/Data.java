@@ -8,7 +8,9 @@ import java.util.*;
 public class Data {
     public static class Point { String name, dim; int x, y, z; }
     List<Point> points = new ArrayList<>();
-    String[] binds = {"", "", "", ""};
+    String[] binds = {"", "", "", "", "", "", "", "", "", ""};
+    boolean potions = true, combo = true, reach = true, mobHealth = true, lowMute, underwater, noRain;
+    int crosshair, time, seen;
     String[] notes = {"", "", "", "", ""};
     boolean armor = true, waypoints = true, coords = true, wings = false;
 
@@ -17,7 +19,11 @@ public class Data {
     static Data load() {
         try {
             Data d = new Gson().fromJson(Files.readString(file()), Data.class);
-            if (d != null) return d;
+            if (d != null) {
+                d.binds = Arrays.copyOf(d.binds, 10);
+                for (int i = 0; i < 10; i++) if (d.binds[i] == null) d.binds[i] = "";
+                return d;
+            }
         } catch (Exception ignored) {}
         return new Data();
     }
