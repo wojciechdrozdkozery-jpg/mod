@@ -13,10 +13,14 @@ public class Lyrics {
     static volatile List<Line> lines = List.of();
     static volatile String status = "";
     static volatile String song = "";
+    static volatile String title = "";
+    static volatile double duration;
     private static final Pattern LRC = Pattern.compile("\\[(\\d+):(\\d+(?:\\.\\d+)?)\\](.*)");
 
     static void load(String title, double duration, String link, String ytdlp) {
         lines = List.of();
+        Lyrics.title = title;
+        Lyrics.duration = duration;
         status = "Szukam napisów...";
         try {
             String clean = title.replaceAll("\\([^)]*\\)|\\[[^\\]]*\\]", " ")

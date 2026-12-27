@@ -15,12 +15,12 @@ public class Hud {
         if (c.fps) item(context, Text.literal("FPS: " + client.getCurrentFps()), c.fpsX, c.fpsY, 0x55FF55);
         if (c.smallText) {
             String line = current();
-            if (line == null && editing) line = "Tu będzie tekst piosenki";
+            if (line == null && editing) line = L.tr("Tu będzie tekst piosenki");
             if (line != null) item(context, Text.literal(line).setStyle(Mod.style()), c.textX, c.textY, Mod.color());
         }
         if (c.songTitle) {
             String title = Player.status.startsWith("Gra: ") ? "♫ " + Player.status.substring(5)
-                    : editing ? "♫ Tytuł piosenki" : null;
+                    : editing ? L.tr("♫ Tytuł piosenki") : null;
             if (title != null) item(context, Text.literal(title), c.titleX, c.titleY, 0xFFFFFF);
         }
     }

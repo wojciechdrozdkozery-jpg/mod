@@ -15,7 +15,7 @@ public class DragScreen extends Screen {
 
     @Override
     protected void init() {
-        addDrawableChild(ButtonWidget.builder(Text.literal("Gotowe"), b -> client.setScreen(new MusicScreen()))
+        addDrawableChild(ButtonWidget.builder(Text.literal(L.tr("Gotowe")), b -> client.setScreen(new MusicScreen()))
                 .dimensions(width / 2 - 50, height - 60, 100, 20).build());
     }
 
@@ -25,7 +25,7 @@ public class DragScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredTextWithShadow(textRenderer, "Chwyć napis myszką i przeciągnij", width / 2, height / 2, 0xFFFFFFFF);
+        context.drawCenteredTextWithShadow(textRenderer, L.tr("Chwyć napis myszką i przeciągnij"), width / 2, height / 2, 0xFFFFFFFF);
         var c = Mod.config;
         boolean down = GLFW.glfwGetMouseButton(client.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
         if (down && !wasDown) {

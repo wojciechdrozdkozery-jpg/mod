@@ -19,6 +19,8 @@ public class Config {
     public String clientId = "";
     public int swing = 0, breakFx = 0;
     public boolean equalizer = true;
+    public int lang = 0, anim = 0;
+    public boolean finale = true, floor = true;
     public float videoSize = 0.3f, videoX = 0.8f, videoY = 0.25f;
     public float gap = 1f;
 
@@ -31,7 +33,7 @@ public class Config {
 
     static Path dir;
 
-    private static final java.util.Set<String> NOT_IN_PRESET = java.util.Set.of("clientId", "spotify", "link", "title", "volume", "presets", "ver");
+    private static final java.util.Set<String> NOT_IN_PRESET = java.util.Set.of("lang", "clientId", "spotify", "link", "title", "volume", "presets", "ver");
 
     static final String[] THEMES = {"Zachód (jak na TikToku)", "Galaktyka", "Zorza", "Cukierek", "Neon"};
     public int theme = 0;

@@ -191,6 +191,14 @@ public class Words {
         double t = Math.min(age / 0.2, 1) - 1;
         double pop = Math.max(0.2, 1 + 2.7 * t * t * t + 1.7 * t * t);
         double left = Math.max(0, Math.min((c.life - age) / 0.35, 1));
+        // wejście słowa: spadanie, wyjście z ziemi, wir albo przybliżenie
+        double in = Math.min(age / 0.5, 1);
+        double ease = 1 - Math.pow(1 - in, 3);
+        float lift = 0, spin = 0;
+        if (c.anim == 1) { lift = (float) ((1 - ease) * 4); pop = 1; }
+        if (c.anim == 2) { lift = (float) (-(1 - ease) * 2.5); pop = Math.max(0.2, ease); }
+        if (c.anim == 3) { spin = (float) ((1 - ease) * Math.PI * 2); pop = Math.max(0.2, ease); }
+        if (c.anim == 4) pop = 1 + (1 - ease) * 2.5;
         float scale = (float) (w.scale * f * pop * (0.3 + 0.7 * left));
 
         int rgb = Mod.color();
@@ -200,7 +208,7 @@ public class Words {
         }
         int dark = (rgb >> 2) & 0x3F3F3F;
         var rotation = new Quaternionf()
-                .rotateY((float) Math.toRadians(-(yaw + 180)) + w.turn)
+                .rotateY((float) Math.toRadians(-(yaw + 180)) + w.turn + spin)
                 .rotateZ(w.roll);
         float drift = (float) (age * 0.06);
 
@@ -209,7 +217,7 @@ public class Words {
             e.setPosition(w.center.x, w.center.y, w.center.z);
             // środek słowa w punkcie, kolejne warstwy w tył, w prawo i w dół
             var offset = new Vector3f(0.008f * scale * i, -0.125f * scale - 0.007f * scale * i, -0.015f * scale * i)
-                    .rotate(rotation).add(0, drift, 0);
+                    .rotate(rotation).add(0, drift + lift, 0);
             ((DisplayInvoker) (Object) e).muzyka$transform(
                     new AffineTransformation(offset, rotation, new Vector3f(scale, scale, scale), null));
             ((TextInvoker) (Object) e).muzyka$text(Text.literal(w.text)

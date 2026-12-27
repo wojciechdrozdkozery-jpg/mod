@@ -42,6 +42,7 @@ public class Mod implements ClientModInitializer {
             Spotify.tick();
             Recorder.tick(client);
             Hologram.tick(client);
+            Fx.tick(client);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Player.stop());
         // efekt przy zniszczeniu bloku

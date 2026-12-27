@@ -11,12 +11,16 @@ import java.util.function.Supplier;
 public class MusicScreen extends Screen {
     private final Config c = Mod.config;
 
+    private final long opened = System.currentTimeMillis();
+    private static float underline = -1;
+
     MusicScreen() { super(Text.literal("Muzyka")); }
 
     private static int page = 0; // otwarta zakładka
     private static final String[] TABS = {"Muzyka", "Wygląd", "Niebo", "Ekran", "Film", "Spotify", "Bajery"};
     private static final String[] VIDEO = {"wyłączony", "w rogu", "przede mną", "własne miejsce"};
     private static final String[] SWINGS = {"zwykłe", "obrót", "mocne", "pchnięcie", "podskok"};
+    private static final String[] ANIMS = {"wyskok", "spadanie", "z ziemi", "wir", "przybliżenie"};
     private static final String[] TRAILS = {"brak", "nutki", "serduszka", "iskry"};
 
     @Override
@@ -24,13 +28,17 @@ public class MusicScreen extends Screen {
         int x = width / 2 - 155, right = x + 160, y = 48;
         for (int i = 0; i < TABS.length; i++) {
             int tab = i;
-            var b = ButtonWidget.builder(Text.literal(TABS[i]), w -> {
+            var b = ButtonWidget.builder(Text.literal(L.tr(TABS[i])), w -> {
                 page = tab;
                 clearAndInit();
             }).dimensions(x + i * 44, 22, 43, 20).build();
             b.active = page != i;
             addDrawableChild(b);
         }
+        addDrawableChild(ButtonWidget.builder(Text.literal(c.lang == 0 ? "EN" : "PL"), w -> {
+            c.lang = 1 - c.lang;
+            clearAndInit();
+        }).dimensions(width / 2 + 128, 5, 30, 15).build());
         if (page == 0) {
             var link = field(x, y, "Link do muzyki", c.link, s -> {});
             var title = field(x, y + 24, "Tytuł ręcznie (nieobowiązkowe)", c.title, s -> c.title = s);
@@ -117,6 +125,13 @@ public class MusicScreen extends Screen {
                 c.applyTheme();
             });
             button(right, y + 56, () -> "Użyj tego motywu", c::applyTheme);
+            button(x, y + 112, () -> "Finał piosenki: " + yes(c.finale), () -> c.finale = !c.finale);
+            button(right, y + 112, () -> "Neonowa droga: " + yes(c.floor), () -> c.floor = !c.floor);
+            button(x, y + 136, () -> "Animacja słów: " + ANIMS[c.anim], () -> c.anim = (c.anim + 1) % ANIMS.length);
+            button(right, y + 136, () -> "★ Pokaż finał", () -> {
+                client.setScreen(null);
+                Fx.finale(Lyrics.title);
+            });
             button(x + 80, y + 88, () -> Recorder.active() ? "■ Zakończ nagranie" : "● Nagraj ekran (F8)", () -> {
                 client.setScreen(null); // menu nie trafia na nagranie
                 Recorder.toggle();
@@ -133,31 +148,31 @@ public class MusicScreen extends Screen {
     private static String num(float v) { return String.format(Locale.ROOT, "%.2f", v); }
 
     private TextFieldWidget field(int x, int y, String hint, String value, java.util.function.Consumer<String> set) {
-        var f = new TextFieldWidget(textRenderer, x, y, 310, 20, Text.literal(hint));
+        var f = new TextFieldWidget(textRenderer, x, y, 310, 20, Text.literal(L.tr(hint)));
         f.setMaxLength(500);
         f.setText(value);
-        f.setPlaceholder(Text.literal(hint));
+        f.setPlaceholder(Text.literal(L.tr(hint)));
         f.setChangedListener(set);
         addDrawableChild(f);
         return f;
     }
 
     private void button(int x, int y, Supplier<String> label, Runnable action) {
-        addDrawableChild(ButtonWidget.builder(Text.literal(label.get()), b -> {
+        addDrawableChild(ButtonWidget.builder(Text.literal(L.tr(label.get())), b -> {
             action.run();
-            b.setMessage(Text.literal(label.get()));
+            b.setMessage(Text.literal(L.tr(label.get())));
             if (page == 3 && client.currentScreen == this) clearAndInit();
         }).dimensions(x, y, 150, 20).build());
     }
 
     private void stepper(int x, int y, Supplier<String> label, java.util.function.IntConsumer change) {
-        var middle = ButtonWidget.builder(Text.literal(label.get()), b -> {}).dimensions(x + 22, y, 106, 20).build();
+        var middle = ButtonWidget.builder(Text.literal(L.tr(label.get())), b -> {}).dimensions(x + 22, y, 106, 20).build();
         middle.active = false;
         addDrawableChild(middle);
         for (int d : new int[]{-1, 1}) {
             addDrawableChild(ButtonWidget.builder(Text.literal(d < 0 ? "-" : "+"), b -> {
                 change.accept(d);
-                middle.setMessage(Text.literal(label.get()));
+                middle.setMessage(Text.literal(L.tr(label.get())));
             }).dimensions(d < 0 ? x : x + 130, y, 20, 20).build());
         }
     }
@@ -165,18 +180,33 @@ public class MusicScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         int left = width / 2 - 166, end = width / 2 + 166;
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < 14; i++) {
+            int nx = (i * 97 + 13) % Math.max(1, width);
+            int ny = height - (int) ((now / (25 + i % 5 * 8) + i * 53) % (height + 20));
+            int tint = java.awt.Color.HSBtoRGB(i / 14f, 0.6f, 1f) & 0xFFFFFF;
+            context.drawTextWithShadow(textRenderer, i % 2 == 0 ? "♪" : "♫", nx, ny, 0x90000000 | tint);
+        }
+        double open = Math.min(1, (now - opened) / 250.0);
+        float slide = (float) (-60 * Math.pow(1 - open, 3));
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(0, slide);
         context.fillGradient(left, 2, end, 218, 0xE01A0B33, 0xE0071A2E);
         int rainbow = 0xFF000000 | java.awt.Color.HSBtoRGB((System.currentTimeMillis() % 4000) / 4000f, 0.6f, 1f);
         context.fill(left, 2, end, 4, rainbow);
         context.fill(left, 216, end, 218, rainbow);
         super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredTextWithShadow(textRenderer, "♫ Muzyka z napisami ♫", width / 2, 9, rainbow);
+        context.drawCenteredTextWithShadow(textRenderer, L.tr("♫ Muzyka z napisami ♫"), width / 2, 9, rainbow);
         if (page == 5) {
-            context.drawCenteredTextWithShadow(textRenderer, SpotifyApi.message, width / 2, 148, 0xFFFFFF55);
+            context.drawCenteredTextWithShadow(textRenderer, L.tr(SpotifyApi.message), width / 2, 148, 0xFFFFFF55);
             context.drawCenteredTextWithShadow(textRenderer, "Redirect URI: http://127.0.0.1:8888/callback", width / 2, 164, 0xFFAAAAAA);
         }
-        context.drawCenteredTextWithShadow(textRenderer, Player.status, width / 2, height - 20, 0xFFFFFFFF);
-        context.drawCenteredTextWithShadow(textRenderer, Lyrics.status, width / 2, height - 10, 0xFFFFFF55);
+        context.drawCenteredTextWithShadow(textRenderer, L.tr(Player.status), width / 2, height - 20, 0xFFFFFFFF);
+        float target = width / 2 - 155 + page * 44;
+        underline = underline < 0 ? target : underline + (target - underline) * Math.min(1, delta * 0.5f);
+        context.fill((int) underline, 43, (int) underline + 43, 45, rainbow);
+        context.drawCenteredTextWithShadow(textRenderer, L.tr(Lyrics.status), width / 2, height - 10, 0xFFFFFF55);
+        context.getMatrices().popMatrix();
     }
 
     @Override
