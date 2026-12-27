@@ -29,8 +29,8 @@ public class DragScreen extends Screen {
         var c = Mod.config;
         boolean down = GLFW.glfwGetMouseButton(client.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
         if (down && !wasDown) {
-            float[][] items = {{c.fpsX, c.fpsY}, {c.textX, c.textY}, {c.titleX, c.titleY}};
-            boolean[] visible = {c.fps, c.smallText, c.songTitle};
+            float[][] items = {{c.fpsX, c.fpsY}, {c.textX, c.textY}, {c.titleX, c.titleY}, {c.videoX, c.videoY}};
+            boolean[] visible = {c.fps, c.smallText, c.songTitle, c.video == 3};
             double best = 40;
             for (int i = 0; i < items.length; i++) {
                 double distance = Math.hypot((mouseX - items[i][0] * width) / 3, mouseY - items[i][1] * height - 4);
@@ -43,6 +43,7 @@ public class DragScreen extends Screen {
         if (held == 0) { c.fpsX = x; c.fpsY = y; }
         if (held == 1) { c.textX = x; c.textY = y; }
         if (held == 2) { c.titleX = x; c.titleY = y; }
+        if (held == 3) { c.videoX = x; c.videoY = y; }
     }
 
     @Override

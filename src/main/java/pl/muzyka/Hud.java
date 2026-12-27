@@ -10,6 +10,7 @@ public class Hud {
         var c = Mod.config;
         var client = MinecraftClient.getInstance();
         boolean editing = client.currentScreen instanceof DragScreen;
+        Video.draw(context);
         if (c.fps) item(context, Text.literal("FPS: " + client.getCurrentFps()), c.fpsX, c.fpsY, 0x55FF55);
         if (c.smallText) {
             String line = current();

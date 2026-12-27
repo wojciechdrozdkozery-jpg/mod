@@ -15,6 +15,7 @@ public class MusicScreen extends Screen {
 
     private static int page = 0; // otwarta zakładka
     private static final String[] TABS = {"♫ Muzyka", "✎ Wygląd", "★ Niebo", "▣ Ekran"};
+    private static final String[] VIDEO = {"wyłączony", "w rogu", "przede mną", "własne miejsce"};
     private static final String[] TRAILS = {"brak", "nutki", "serduszka", "iskry"};
 
     @Override
@@ -47,6 +48,16 @@ public class MusicScreen extends Screen {
             stepper(right, y + 72, () -> "Tempo: " + num(c.tempo), d -> c.tempo = clamp(c.tempo + d * 0.1f, 0.5f, 2));
             button(x, y + 96, () -> "Napisy: " + (c.lyrics ? "włączone" : "wyłączone"), () -> c.lyrics = !c.lyrics);
             stepper(right, y + 96, () -> "Przesunięcie: " + num(c.offset) + " s", d -> c.offset = clamp(c.offset + d * 0.5f, -30, 30));
+            button(x, y + 120, () -> "Aplikacja Spotify: " + (c.spotify ? "tak" : "nie"), () -> {
+                c.spotify = !c.spotify;
+                if (c.spotify) c.video = 0;
+            });
+            button(right, y + 120, () -> "Film: " + VIDEO[c.video], () -> c.video = (c.video + 1) % VIDEO.length);
+            stepper(x, y + 144, () -> "Rozmiar filmu: " + num(c.videoSize), d -> c.videoSize = clamp(c.videoSize + d * 0.05f, 0.15f, 0.5f));
+            button(right, y + 144, () -> "✥ Przesuń film", () -> {
+                c.video = 3;
+                client.setScreen(new DragScreen());
+            });
         } else if (page == 1) {
             button(x, y, () -> "Styl: " + (!c.inWorld ? "na ekranie" : c.words ? "latające słowa" : "linia w świecie"), () -> {
                 if (!c.inWorld) { c.inWorld = true; c.words = true; }

@@ -14,6 +14,7 @@ public class Player {
     private static volatile List<Process> processes;
     private static volatile float tempo = 1f;
     private static volatile boolean paused;
+    static volatile String playing = ""; // link, który teraz gra
 
     /** Menu Escape zatrzymuje muzykę razem z napisami. */
     static synchronized void setPaused(boolean value) {
@@ -27,6 +28,7 @@ public class Player {
 
     /** Pozycja w utworze w sekundach, -1 gdy nic nie gra. */
     static double position() {
+        if (Mod.config.spotify) return Spotify.position();
         SourceDataLine l = line;
         return l == null ? -1 : l.getMicrosecondPosition() / 1e6 * tempo;
     }
@@ -38,17 +40,20 @@ public class Player {
         if (line != null) { line.stop(); line.flush(); line.close(); }
         line = null;
         status = "";
+        playing = "";
     }
 
     static synchronized void play(String link, String query, float speed) {
         stop();
+        Mod.config.spotify = false;
+        playing = link;
         int id = session;
         Thread t = new Thread(() -> run(id, link, query, speed), "muzyka");
         t.setDaemon(true);
         t.start();
     }
 
-    private static String tool(String name) {
+    static String tool(String name) {
         for (String n : new String[]{name + ".exe", name}) {
             Path p = Config.dir.resolve(n);
             if (Files.isRegularFile(p)) return p.toAbsolutePath().toString();

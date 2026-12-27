@@ -39,6 +39,7 @@ public class Mod implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (key.wasPressed()) client.setScreen(new MusicScreen());
             Player.setPaused(client.isPaused());
+            Spotify.tick();
             Hologram.tick(client);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Player.stop());

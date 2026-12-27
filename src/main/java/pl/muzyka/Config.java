@@ -13,6 +13,9 @@ public class Config {
     public boolean notes = true, sparks = true;
     public float life = 5f;
     public float distance = 8f;
+    public boolean spotify = false;
+    public int video = 0;
+    public float videoSize = 0.3f, videoX = 0.8f, videoY = 0.25f;
     public float gap = 1f;
 
     public boolean follow = true, aurora = true, shooting = true;
@@ -24,7 +27,7 @@ public class Config {
 
     static Path dir;
 
-    private static final java.util.Set<String> NOT_IN_PRESET = java.util.Set.of("link", "title", "volume", "presets", "ver");
+    private static final java.util.Set<String> NOT_IN_PRESET = java.util.Set.of("spotify", "link", "title", "volume", "presets", "ver");
 
     void savePreset(int slot) {
         var json = new Gson().toJsonTree(this).getAsJsonObject();
