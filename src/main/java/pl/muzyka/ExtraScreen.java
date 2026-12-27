@@ -7,7 +7,7 @@ import net.minecraft.text.Text;
 import java.util.function.Consumer;
 
 public class ExtraScreen extends Screen {
-    private static final String[] TABS = {"Punkty", "Bindy", "Notatki", "Opcje", "Więcej", "Czat"};
+    private static final String[] TABS = {"Punkty", "Bindy", "Notatki", "Opcje", "Więcej", "Czat", "Styl"};
     private static int tab = 0;
     private String name = "";
 
@@ -18,7 +18,7 @@ public class ExtraScreen extends Screen {
         int x = width / 2 - 154;
         for (int i = 0; i < TABS.length; i++) {
             int index = i;
-            button(x + i * 52, 10, 50, TABS[i], () -> { tab = index; clearAndInit(); }).active = tab != i;
+            button(x + i * 44, 10, 43, TABS[i], () -> { tab = index; clearAndInit(); }).active = tab != i;
         }
         Data d = Extras.data;
         if (tab == 0) {
@@ -76,6 +76,25 @@ public class ExtraScreen extends Screen {
                 clearAndInit();
             });
             toggle(x, 126, "Waypointy w świecie", d.beacons, () -> d.beacons = !d.beacons);
+        } else if (tab == 6) {
+            int r = x + 156;
+            button(x, 38, 152, "Peleryna: " + (d.cape.isEmpty() ? "brak" : d.cape.replace(".png", "")),
+                    () -> { d.cape = Capes.next(d.cape); clearAndInit(); });
+            button(r, 38, 152, "Folder peleryn", () -> {
+                Capes.reload();
+                net.minecraft.util.Util.getOperatingSystem().open(Capes.folder().toUri());
+            });
+            button(x, 60, 152, "Skrzydła: " + Wings.NAMES[d.wingStyle],
+                    () -> { d.wingStyle = (d.wingStyle + 1) % Wings.NAMES.length; clearAndInit(); });
+            button(r, 60, 152, "Kolor: " + Wings.COLOR_NAMES[d.wingColor],
+                    () -> { d.wingColor = (d.wingColor + 1) % Wings.COLOR_NAMES.length; clearAndInit(); });
+            for (int i = 0; i < 3; i++) {
+                int slot = i;
+                button(x, 86 + i * 22, 152, "Profil: " + Profiles.NAMES[i], () -> { Profiles.load(slot); clearAndInit(); });
+                button(r, 86 + i * 22, 152, "Zapisz jako " + Profiles.NAMES[i], () -> Profiles.store(slot));
+            }
+            toggle(x, 156, "Wszystko OFF", d.allOff, Profiles::toggleAll);
+            toggle(r, 156, "Oszczędzaj FPS", d.saver, Profiles::toggleSaver);
         } else if (tab == 5) {
             int y = 38;
             for (String message : More.chat) {
@@ -88,7 +107,6 @@ public class ExtraScreen extends Screen {
             toggle(x, 38, "Zbroja", d.armor, () -> d.armor = !d.armor);
             toggle(x, 60, "Waypointy", d.waypoints, () -> d.waypoints = !d.waypoints);
             toggle(x, 82, "Współrzędne", d.coords, () -> d.coords = !d.coords);
-            toggle(x, 104, "Skrzydła (F5)", d.wings, () -> d.wings = !d.wings);
             toggle(x, 126, "Czas mikstur", d.potions, () -> d.potions = !d.potions);
             toggle(x, 148, "Cisza: mało życia", d.lowMute, () -> d.lowMute = !d.lowMute);
             toggle(x, 170, "Dźwięk pod wodą", d.underwater, () -> d.underwater = !d.underwater);

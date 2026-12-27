@@ -154,7 +154,7 @@ public class Words {
         double f = free(client, w, w.origin, w.yaw);
         w.center = point(w.origin, w.yaw, side * f, up * f, w.distance * f);
 
-        for (int i = 0; i < LAYERS; i++) {
+        for (int i = 0; i < (Extras.data.saver ? 1 : LAYERS); i++) {
             var e = new DisplayEntity.TextDisplayEntity(EntityType.TEXT_DISPLAY, client.world);
             e.setId(nextId--);
             e.setPosition(w.center.x, w.center.y, w.center.z);

@@ -11,7 +11,10 @@ public class Data {
     String[] binds = {"", "", "", "", "", "", "", "", "", ""};
     boolean potions = true, combo = true, reach = true, mobHealth = true, lowMute, underwater, noRain;
     int crosshair, time, seen, bass, crossColor;
-    String lang = "pl";
+    String lang = "pl", cape = "", backup = "", saverBackup = "";
+    String[] profiles = new String[3];
+    boolean allOff, saver;
+    int wingStyle, wingColor, oldView;
     boolean noShake, targetColor = true, range = true, enemyArmor = true, noPumpkin, beacons = true;
     String[] notes = {"", "", "", "", ""};
     boolean armor = true, waypoints = true, coords = true, wings = false;

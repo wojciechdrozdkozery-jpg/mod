@@ -65,7 +65,7 @@ public class Extras {
                     client.setScreen(new NewsScreen());
                 }
             }
-            if (data.wings && ++ticks % 6 == 0) wings(client);
+            if (data.wingStyle > 0 && ++ticks % 2 == 0) Wings.spawn(client, data.wingStyle, data.wingColor);
         });
     }
 
@@ -82,21 +82,6 @@ public class Extras {
 
     static String dimension(MinecraftClient client) {
         return client.world.getRegistryKey().getValue().getPath();
-    }
-
-    /** Skrzydła ze światła, widoczne w widoku z trzeciej osoby (F5). */
-    private static void wings(MinecraftClient client) {
-        var p = client.player;
-        if (p == null || client.world == null || client.options.getPerspective().isFirstPerson()) return;
-        Vec3d forward = Vec3d.fromPolar(0, p.getYaw());
-        Vec3d right = new Vec3d(-forward.z, 0, forward.x);
-        for (int i = 1; i <= 6; i++) {
-            for (int side : new int[]{-1, 1}) {
-                Vec3d at = new Vec3d(p.getX(), p.getY() + 1.1 + Math.sin(i * 0.5) * 0.6, p.getZ())
-                        .subtract(forward.multiply(0.4)).add(right.multiply(side * i * 0.22));
-                client.world.addParticleClient(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 0, 0, 0);
-            }
-        }
     }
 
     static void hud(DrawContext context) {
