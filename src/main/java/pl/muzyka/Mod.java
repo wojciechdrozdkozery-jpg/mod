@@ -40,6 +40,7 @@ public class Mod implements ClientModInitializer {
             while (key.wasPressed()) client.setScreen(new MusicScreen());
             Player.setPaused(client.isPaused());
             Spotify.tick();
+            Recorder.tick(client);
             Hologram.tick(client);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Player.stop());
@@ -56,7 +57,10 @@ public class Mod implements ClientModInitializer {
                 world.addParticleClient(type, pos.getX() + random.nextDouble(), pos.getY() + random.nextDouble(),
                         pos.getZ() + random.nextDouble(), random.nextDouble() - 0.5, 0.05, random.nextDouble() - 0.5);
         });
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> Player.stop());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            Recorder.stop();
+            Player.stop();
+        });
         HudElementRegistry.addLast(Identifier.of("muzyka", "lyrics"), (context, counter) -> {
             draw(context);
             Hud.draw(context);

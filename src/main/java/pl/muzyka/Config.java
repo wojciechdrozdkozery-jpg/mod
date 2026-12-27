@@ -33,6 +33,25 @@ public class Config {
 
     private static final java.util.Set<String> NOT_IN_PRESET = java.util.Set.of("clientId", "spotify", "link", "title", "volume", "presets", "ver");
 
+    static final String[] THEMES = {"Zachód (jak na TikToku)", "Galaktyka", "Zorza", "Cukierek", "Neon"};
+    public int theme = 0;
+
+    /** Ustawia naraz niebo, kolor, czcionkę i efekty. */
+    void applyTheme() {
+        int[][] t = { // niebo, kolor, czcionka
+                {10, 7, 0}, {11, 4, 3}, {12, 2, 2}, {13, 4, 5}, {9, 6, 4}};
+        sky = t[theme][0];
+        color = t[theme][1];
+        font = t[theme][2];
+        aurora = theme == 1 || theme == 2 || theme == 4;
+        shooting = theme == 1 || theme == 2;
+        sparks = theme != 0;
+        notes = true;
+        inWorld = true;
+        words = true;
+        save();
+    }
+
     void savePreset(int slot) {
         var json = new Gson().toJsonTree(this).getAsJsonObject();
         NOT_IN_PRESET.forEach(json::remove);

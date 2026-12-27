@@ -112,6 +112,15 @@ public class MusicScreen extends Screen {
             button(x, y, () -> "Machanie: " + SWINGS[c.swing], () -> c.swing = (c.swing + 1) % SWINGS.length);
             button(right, y, () -> "Po zniszczeniu: " + TRAILS[c.breakFx], () -> c.breakFx = (c.breakFx + 1) % TRAILS.length);
             button(x, y + 24, () -> "Equalizer: " + yes(c.equalizer), () -> c.equalizer = !c.equalizer);
+            button(x, y + 56, () -> "Motyw: " + Config.THEMES[c.theme], () -> {
+                c.theme = (c.theme + 1) % Config.THEMES.length;
+                c.applyTheme();
+            });
+            button(right, y + 56, () -> "Użyj tego motywu", c::applyTheme);
+            button(x + 80, y + 88, () -> Recorder.active() ? "■ Zakończ nagranie" : "● Nagraj ekran (F8)", () -> {
+                client.setScreen(null); // menu nie trafia na nagranie
+                Recorder.toggle();
+            });
         }
     }
 
