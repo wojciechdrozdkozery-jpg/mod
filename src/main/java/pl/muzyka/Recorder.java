@@ -63,10 +63,18 @@ public class Recorder {
                 .redirectError(new File(output.getParent().toFile(), "ffmpeg.log")).start();
     }
 
+    /** Folder "nagrania" na pulpicie (po polsku "Pulpit", po angielsku "Desktop"). */
+    private static Path folder() {
+        Path home = Path.of(System.getProperty("user.home"));
+        Path desktop = home.resolve("Pulpit");
+        if (!Files.isDirectory(desktop)) desktop = home.resolve("Desktop");
+        return desktop.resolve("nagrania");
+    }
+
     private static void write() {
         Process process = null;
         try {
-            Path dir = Path.of(System.getProperty("user.home"), "muzyka-nagrania");
+            Path dir = folder();
             Files.createDirectories(dir);
             Path output = dir.resolve("nagranie-" + System.currentTimeMillis() / 1000 + ".mp4");
             OutputStream out = null;
@@ -119,7 +127,7 @@ public class Recorder {
             }
         } catch (Exception e) {
             if (process != null) process.destroy();
-            say("Nagrywanie się nie udało. Zajrzyj do muzyka-nagrania/ffmpeg.log");
+            say("Nagrywanie się nie udało. Zajrzyj do Pulpit/nagrania/ffmpeg.log");
         }
         recording = false;
         NativeImage left;
