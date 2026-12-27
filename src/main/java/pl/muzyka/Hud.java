@@ -11,6 +11,7 @@ public class Hud {
         var client = MinecraftClient.getInstance();
         boolean editing = client.currentScreen instanceof DragScreen;
         Video.draw(context);
+        if (c.equalizer) equalizer(context);
         if (c.fps) item(context, Text.literal("FPS: " + client.getCurrentFps()), c.fpsX, c.fpsY, 0x55FF55);
         if (c.smallText) {
             String line = current();
@@ -21,6 +22,26 @@ public class Hud {
             String title = Player.status.startsWith("Gra: ") ? "♫ " + Player.status.substring(5)
                     : editing ? "♫ Tytuł piosenki" : null;
             if (title != null) item(context, Text.literal(title), c.titleX, c.titleY, 0xFFFFFF);
+        }
+    }
+
+    private static final float[] bars = new float[24];
+    private static long lastBar;
+
+    private static void equalizer(DrawContext context) {
+        if (Player.playing.isEmpty() || Player.position() < 0) return;
+        long now = System.currentTimeMillis();
+        if (now - lastBar > 40 && !MinecraftClient.getInstance().isPaused()) {
+            lastBar = now;
+            System.arraycopy(bars, 1, bars, 0, bars.length - 1);
+            bars[bars.length - 1] = Math.min(1, Player.level);
+        }
+        int left = context.getScaledWindowWidth() / 2 - bars.length * 4;
+        int bottom = context.getScaledWindowHeight() - 62;
+        for (int i = 0; i < bars.length; i++) {
+            int rgb = java.awt.Color.HSBtoRGB(i / 24f + (now % 4000) / 4000f, 0.7f, 1f);
+            int height = 1 + (int) (bars[i] * 22);
+            context.fill(left + i * 8, bottom - height, left + i * 8 + 6, bottom, 0xC0000000 | (rgb & 0xFFFFFF));
         }
     }
 

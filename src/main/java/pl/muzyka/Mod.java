@@ -43,6 +43,19 @@ public class Mod implements ClientModInitializer {
             Hologram.tick(client);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> Player.stop());
+        // efekt przy zniszczeniu bloku
+        net.fabricmc.fabric.api.event.client.player.ClientPlayerBlockBreakEvents.AFTER.register((world, player, pos, state) -> {
+            if (config.breakFx == 0) return;
+            var type = switch (config.breakFx) {
+                case 1 -> net.minecraft.particle.ParticleTypes.NOTE;
+                case 2 -> net.minecraft.particle.ParticleTypes.HEART;
+                default -> net.minecraft.particle.ParticleTypes.END_ROD;
+            };
+            var random = world.getRandom();
+            for (int i = 0; i < 8; i++)
+                world.addParticleClient(type, pos.getX() + random.nextDouble(), pos.getY() + random.nextDouble(),
+                        pos.getZ() + random.nextDouble(), random.nextDouble() - 0.5, 0.05, random.nextDouble() - 0.5);
+        });
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> Player.stop());
         HudElementRegistry.addLast(Identifier.of("muzyka", "lyrics"), (context, counter) -> {
             draw(context);

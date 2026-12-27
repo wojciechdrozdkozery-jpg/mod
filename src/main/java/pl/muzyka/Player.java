@@ -14,6 +14,7 @@ public class Player {
     private static volatile List<Process> processes;
     private static volatile float tempo = 1f;
     private static volatile boolean paused;
+    static volatile float level; // głośność fragmentu, dla equalizera
     static volatile String playing = ""; // link, który teraz gra
 
     /** Menu Escape zatrzymuje muzykę razem z napisami. */
@@ -101,6 +102,10 @@ public class Player {
             boolean any = false;
             while (id == session && (n = in.readNBytes(buf, 0, buf.length)) > 0) {
                 float v = volume / 100f;
+                long sum = 0;
+                for (int i = 0; i + 1 < n; i += 2)
+                    sum += Math.abs((short) ((buf[i] & 0xff) | (buf[i + 1] << 8)));
+                level = sum / (float) Math.max(1, n / 2) / 8000f;
                 for (int i = 0; i + 1 < n; i += 2) {
                     short s = (short) ((buf[i] & 0xff) | (buf[i + 1] << 8));
                     int o = (int) (s * v);

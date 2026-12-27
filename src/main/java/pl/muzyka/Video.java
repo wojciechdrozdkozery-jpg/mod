@@ -90,7 +90,7 @@ public class Video {
         if (!ready && !editing) return;
 
         int sw = context.getScaledWindowWidth(), sh = context.getScaledWindowHeight();
-        int width = (int) (sw * c.videoSize * (c.video == 2 ? 1.8f : 1f));
+        int width = (int) (sw * c.videoSize * (c.video == 2 ? 1.8f : 1f) / c.videoDistance);
         width = Math.min(width, sw - 8);
         int height = width * H / W;
         float fx = c.video == 1 ? 1f : c.video == 2 ? 0.5f : c.videoX;

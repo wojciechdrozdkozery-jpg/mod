@@ -25,40 +25,36 @@ public class Spotify {
         }
     }
 
+    private record Track(String artist, String title, double length, double position, boolean playing) {}
+
     private static void run() {
         String last = "";
         while (Mod.config.spotify) {
+            boolean web = SpotifyApi.loggedIn();
             try {
-                String state = get("PlaybackStatus");
-                String data = get("Metadata");
-                String title = first(data, "\"xesam:title\"\\s+variant\\s+string \"(.*)\"");
-                String artist = first(data, "\"xesam:artist\"\\s+variant\\s+array \\[\\s+string \"(.*)\"");
-                if (title.isEmpty()) {
+                Track track = web ? fromWeb() : fromApp();
+                if (track == null) {
                     base = -1;
-                    Player.status = "Włącz piosenkę w aplikacji Spotify";
+                    Player.status = "Włącz piosenkę w Spotify";
                 } else {
-                    String song = artist + " - " + title;
-                    double now = position();
-                    if (!song.equals(last)) now = 0;
-                    // niektóre wersje Spotify zawsze zwracają 0, wtedy liczymy czas sami
-                    String reported = first(get("Position"), "int64 (\\d+)");
-                    if (!reported.isEmpty() && Long.parseLong(reported) > 0) now = Long.parseLong(reported) / 1e6;
+                    String song = track.artist() + " - " + track.title();
+                    double now = song.equals(last) ? position() : 0;
+                    if (track.position() >= 0) now = track.position();
                     base = Math.max(0, now);
                     stamp = System.nanoTime();
-                    playing = state.contains("\"Playing\"");
+                    playing = track.playing();
                     Player.status = "Gra: " + song;
                     if (!song.equals(last)) {
                         last = song;
-                        String length = first(data, "\"mpris:length\"\\s+variant\\s+u?int64 (\\d+)");
-                        Lyrics.song = artist + " " + title;
-                        Lyrics.load(song, length.isEmpty() ? 0 : Long.parseLong(length) / 1e6, "", Player.tool("yt-dlp"));
+                        Lyrics.song = track.artist() + " " + track.title();
+                        Lyrics.load(song, track.length(), "", Player.tool("yt-dlp"));
                     }
                 }
-                Thread.sleep(1000);
+                Thread.sleep(web ? 2000 : 1000);
             } catch (Exception e) {
                 base = -1;
-                Player.status = "Błąd: nie widzę aplikacji Spotify";
-                try { Thread.sleep(2000); } catch (InterruptedException ignored) { break; }
+                Player.status = web ? "Błąd: " + e.getMessage() : "Błąd: nie widzę aplikacji Spotify";
+                try { Thread.sleep(3000); } catch (InterruptedException ignored) { break; }
             }
         }
         base = -1;
@@ -67,6 +63,54 @@ public class Spotify {
             Player.status = "";
         }
         thread = null;
+    }
+
+    private static Track fromWeb() throws Exception {
+        var json = SpotifyApi.nowPlaying();
+        if (json == null || !json.has("item") || json.get("item").isJsonNull()) return null;
+        var item = json.getAsJsonObject("item");
+        String artist = item.has("artists")
+                ? item.getAsJsonArray("artists").get(0).getAsJsonObject().get("name").getAsString() : "";
+        return new Track(artist, item.get("name").getAsString(), item.get("duration_ms").getAsDouble() / 1000,
+                json.get("progress_ms").getAsDouble() / 1000, json.get("is_playing").getAsBoolean());
+    }
+
+    private static Track fromApp() throws Exception {
+        String state = get("PlaybackStatus");
+        String data = get("Metadata");
+        String title = first(data, "\"xesam:title\"\\s+variant\\s+string \"(.*)\"");
+        if (title.isEmpty()) return null;
+        String artist = first(data, "\"xesam:artist\"\\s+variant\\s+array \\[\\s+string \"(.*)\"");
+        String length = first(data, "\"mpris:length\"\\s+variant\\s+u?int64 (\\d+)");
+        // niektóre wersje Spotify zawsze zwracają 0, wtedy liczymy czas sami
+        String reported = first(get("Position"), "int64 (\\d+)");
+        double pos = reported.isEmpty() || Long.parseLong(reported) == 0 ? -1 : Long.parseLong(reported) / 1e6;
+        return new Track(artist, title, length.isEmpty() ? 0 : Long.parseLong(length) / 1e6, pos,
+                state.contains("\"Playing\""));
+    }
+
+    /** Przyciski z menu: "previous", "toggle" albo "next". */
+    static void control(String action) {
+        Thread t = new Thread(() -> {
+            try {
+                if (SpotifyApi.loggedIn()) {
+                    var response = switch (action) {
+                        case "previous" -> SpotifyApi.send("POST", "previous");
+                        case "next" -> SpotifyApi.send("POST", "next");
+                        default -> SpotifyApi.send("PUT", playing ? "pause" : "play");
+                    };
+                    SpotifyApi.message = response.statusCode() < 300 ? "" : "Spotify odpowiada " + response.statusCode();
+                } else {
+                    String method = action.equals("previous") ? "Previous" : action.equals("next") ? "Next" : "PlayPause";
+                    new ProcessBuilder("dbus-send", "--dest=org.mpris.MediaPlayer2.spotify",
+                            "/org/mpris/MediaPlayer2", "org.mpris.MediaPlayer2.Player." + method).start();
+                }
+            } catch (Exception e) {
+                SpotifyApi.message = "Błąd: " + e.getMessage();
+            }
+        });
+        t.setDaemon(true);
+        t.start();
     }
 
     private static String get(String property) throws Exception {

@@ -14,8 +14,9 @@ public class MusicScreen extends Screen {
     MusicScreen() { super(Text.literal("Muzyka")); }
 
     private static int page = 0; // otwarta zakładka
-    private static final String[] TABS = {"♫ Muzyka", "✎ Wygląd", "★ Niebo", "▣ Ekran"};
+    private static final String[] TABS = {"Muzyka", "Wygląd", "Niebo", "Ekran", "Film", "Spotify", "Bajery"};
     private static final String[] VIDEO = {"wyłączony", "w rogu", "przede mną", "własne miejsce"};
+    private static final String[] SWINGS = {"zwykłe", "obrót", "mocne", "pchnięcie", "podskok"};
     private static final String[] TRAILS = {"brak", "nutki", "serduszka", "iskry"};
 
     @Override
@@ -26,7 +27,7 @@ public class MusicScreen extends Screen {
             var b = ButtonWidget.builder(Text.literal(TABS[i]), w -> {
                 page = tab;
                 clearAndInit();
-            }).dimensions(x + i * 78, 22, 76, 20).build();
+            }).dimensions(x + i * 44, 22, 43, 20).build();
             b.active = page != i;
             addDrawableChild(b);
         }
@@ -48,16 +49,6 @@ public class MusicScreen extends Screen {
             stepper(right, y + 72, () -> "Tempo: " + num(c.tempo), d -> c.tempo = clamp(c.tempo + d * 0.1f, 0.5f, 2));
             button(x, y + 96, () -> "Napisy: " + (c.lyrics ? "włączone" : "wyłączone"), () -> c.lyrics = !c.lyrics);
             stepper(right, y + 96, () -> "Przesunięcie: " + num(c.offset) + " s", d -> c.offset = clamp(c.offset + d * 0.5f, -30, 30));
-            button(x, y + 120, () -> "Aplikacja Spotify: " + (c.spotify ? "tak" : "nie"), () -> {
-                c.spotify = !c.spotify;
-                if (c.spotify) c.video = 0;
-            });
-            button(right, y + 120, () -> "Film: " + VIDEO[c.video], () -> c.video = (c.video + 1) % VIDEO.length);
-            stepper(x, y + 144, () -> "Rozmiar filmu: " + num(c.videoSize), d -> c.videoSize = clamp(c.videoSize + d * 0.05f, 0.15f, 0.5f));
-            button(right, y + 144, () -> "✥ Przesuń film", () -> {
-                c.video = 3;
-                client.setScreen(new DragScreen());
-            });
         } else if (page == 1) {
             button(x, y, () -> "Styl: " + (!c.inWorld ? "na ekranie" : c.words ? "latające słowa" : "linia w świecie"), () -> {
                 if (!c.inWorld) { c.inWorld = true; c.words = true; }
@@ -83,7 +74,7 @@ public class MusicScreen extends Screen {
             button(right, y + 24, () -> "Iskry na niebie: " + yes(c.sparks), () -> c.sparks = !c.sparks);
             button(x, y + 48, () -> "Nutki przy słowach: " + yes(c.notes), () -> c.notes = !c.notes);
             button(right, y + 48, () -> "Aura: " + TRAILS[c.trail], () -> c.trail = (c.trail + 1) % TRAILS.length);
-        } else {
+        } else if (page == 3) {
             button(x, y, () -> "FPS: " + yes(c.fps), () -> c.fps = !c.fps);
             button(right, y, () -> "Mały tekst: " + yes(c.smallText), () -> c.smallText = !c.smallText);
             button(x, y + 24, () -> "Tytuł piosenki: " + yes(c.songTitle), () -> c.songTitle = !c.songTitle);
@@ -95,6 +86,32 @@ public class MusicScreen extends Screen {
                 button(right, y + 76 + i * 22, () -> c.presets[slot] == null ? "(puste)" : "Wczytaj " + (slot + 1),
                         () -> c.loadPreset(slot));
             }
+        } else if (page == 4) {
+            button(x, y, () -> "Film: " + VIDEO[c.video], () -> {
+                c.video = (c.video + 1) % VIDEO.length;
+                c.spotify = false;
+            });
+            button(right, y, () -> "✥ Przesuń film", () -> {
+                c.video = 3;
+                client.setScreen(new DragScreen());
+            });
+            stepper(x, y + 24, () -> "Rozmiar: " + num(c.videoSize), d -> c.videoSize = clamp(c.videoSize + d * 0.05f, 0.15f, 0.5f));
+            stepper(right, y + 24, () -> "Oddalenie: " + num(c.videoDistance), d -> c.videoDistance = clamp(c.videoDistance + d * 0.25f, 0.75f, 4));
+        } else if (page == 5) {
+            field(x, y, "Client ID ze Spotify", c.clientId, s -> c.clientId = s.trim());
+            button(x, y + 24, () -> "Zaloguj", () -> SpotifyApi.login(c.clientId));
+            button(right, y + 24, () -> "Wyloguj", SpotifyApi::logout);
+            button(x, y + 48, () -> "Napisy ze Spotify: " + yes(c.spotify), () -> {
+                c.spotify = !c.spotify;
+                if (c.spotify) c.video = 0;
+            });
+            button(right, y + 48, () -> "⏯ Pauza / Graj", () -> Spotify.control("toggle"));
+            button(x, y + 72, () -> "⏮ Poprzednia", () -> Spotify.control("previous"));
+            button(right, y + 72, () -> "⏭ Następna", () -> Spotify.control("next"));
+        } else {
+            button(x, y, () -> "Machanie: " + SWINGS[c.swing], () -> c.swing = (c.swing + 1) % SWINGS.length);
+            button(right, y, () -> "Po zniszczeniu: " + TRAILS[c.breakFx], () -> c.breakFx = (c.breakFx + 1) % TRAILS.length);
+            button(x, y + 24, () -> "Equalizer: " + yes(c.equalizer), () -> c.equalizer = !c.equalizer);
         }
     }
 
@@ -145,6 +162,10 @@ public class MusicScreen extends Screen {
         context.fill(left, 216, end, 218, rainbow);
         super.render(context, mouseX, mouseY, delta);
         context.drawCenteredTextWithShadow(textRenderer, "♫ Muzyka z napisami ♫", width / 2, 9, rainbow);
+        if (page == 5) {
+            context.drawCenteredTextWithShadow(textRenderer, SpotifyApi.message, width / 2, 148, 0xFFFFFF55);
+            context.drawCenteredTextWithShadow(textRenderer, "Redirect URI: http://127.0.0.1:8888/callback", width / 2, 164, 0xFFAAAAAA);
+        }
         context.drawCenteredTextWithShadow(textRenderer, Player.status, width / 2, height - 20, 0xFFFFFFFF);
         context.drawCenteredTextWithShadow(textRenderer, Lyrics.status, width / 2, height - 10, 0xFFFFFF55);
     }
