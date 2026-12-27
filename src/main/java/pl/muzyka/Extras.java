@@ -20,11 +20,19 @@ public class Extras {
     private static int ticks;
 
     /** Płynne przybliżanie: 1 = normalnie, 0.25 = czterokrotny zoom. */
+    private static float level = 0.25f;
+
+    public static boolean scroll(double amount) {
+        if (zoom == null || !zoom.isPressed() || MinecraftClient.getInstance().currentScreen != null) return false;
+        level = (float) Math.max(0.05, Math.min(0.8, level * Math.pow(0.85, amount)));
+        return true;
+    }
+
     public static float zoomFactor() {
         long now = System.nanoTime();
         float dt = Math.min((now - last) / 1e9f, 0.1f);
         last = now;
-        float target = zoom != null && zoom.isPressed() ? 0.25f : 1f;
+        float target = zoom != null && zoom.isPressed() ? level : 1f;
         current += (target - current) * Math.min(1f, dt * 14f);
         return current;
     }
@@ -37,6 +45,7 @@ public class Extras {
         for (int i = 0; i < 10; i++)
             binds[i] = key("bind" + (i + 1), i < 9 ? GLFW.GLFW_KEY_KP_1 + i : GLFW.GLFW_KEY_KP_0, category);
         Combat.init(category);
+        More.init();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (menu.wasPressed()) client.setScreen(new ExtraScreen());
             for (int i = 0; i < 10; i++)
@@ -96,6 +105,7 @@ public class Extras {
         if (p == null || client.world == null || client.options.hudHidden) return;
         var font = client.textRenderer;
         Combat.draw(context, client);
+        More.draw(context, client);
         int y = 24;
         String dim = dimension(client);
         if (data.coords) {

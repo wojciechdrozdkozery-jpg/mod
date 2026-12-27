@@ -16,16 +16,17 @@ public class Translate {
     private static final HttpClient http = HttpClient.newHttpClient();
 
     private static String get(String line) {
-        String known = cache.putIfAbsent(line, "");
+        String lang = Extras.data.lang, key = lang + "|" + line;
+        String known = cache.putIfAbsent(key, "");
         if (known != null) return known;
         var request = HttpRequest.newBuilder(URI.create(
-                "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=pl&dt=t&q="
+                "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" + lang + "&dt=t&q="
                         + URLEncoder.encode(line, StandardCharsets.UTF_8))).build();
         http.sendAsync(request, HttpResponse.BodyHandlers.ofString()).thenAccept(response -> {
             var text = new StringBuilder();
             for (var part : JsonParser.parseString(response.body()).getAsJsonArray().get(0).getAsJsonArray())
                 text.append(part.getAsJsonArray().get(0).getAsString());
-            cache.put(line, text.toString());
+            cache.put(key, text.toString());
         });
         return "";
     }

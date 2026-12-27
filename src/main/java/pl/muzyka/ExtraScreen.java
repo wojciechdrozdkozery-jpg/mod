@@ -7,7 +7,7 @@ import net.minecraft.text.Text;
 import java.util.function.Consumer;
 
 public class ExtraScreen extends Screen {
-    private static final String[] TABS = {"Waypointy", "Bindy", "Notatki", "Opcje"};
+    private static final String[] TABS = {"Punkty", "Bindy", "Notatki", "Opcje", "Więcej", "Czat"};
     private static int tab = 0;
     private String name = "";
 
@@ -18,7 +18,7 @@ public class ExtraScreen extends Screen {
         int x = width / 2 - 154;
         for (int i = 0; i < TABS.length; i++) {
             int index = i;
-            button(x + i * 78, 10, 74, TABS[i], () -> { tab = index; clearAndInit(); }).active = tab != i;
+            button(x + i * 52, 10, 50, TABS[i], () -> { tab = index; clearAndInit(); }).active = tab != i;
         }
         Data d = Extras.data;
         if (tab == 0) {
@@ -52,6 +52,37 @@ public class ExtraScreen extends Screen {
                 int n = i;
                 field(x, 38 + i * 24, 308, "Notatka " + (i + 1), d.notes[i], s -> d.notes[n] = s);
             }
+        } else if (tab == 4) {
+            int r = x + 156;
+            String[] bass = {"wył.", "lekki", "mocny", "bardzo mocny"};
+            button(x, 38, 152, "Bas: " + bass[d.bass], () -> { d.bass = (d.bass + 1) % 4; clearAndInit(); });
+            button(r, 38, 152, "Tłumacz na: " + d.lang, () -> {
+                var langs = java.util.List.of("pl", "en", "de", "es", "fr", "uk");
+                d.lang = langs.get((langs.indexOf(d.lang) + 1) % langs.size());
+                clearAndInit();
+            });
+            toggle(x, 60, "Bez trzęsienia", d.noShake, () -> {
+                d.noShake = !d.noShake;
+                client.options.getBobView().setValue(!d.noShake);
+                client.options.getDamageTiltStrength().setValue(d.noShake ? 0.0 : 1.0);
+                client.options.write();
+            });
+            toggle(r, 60, "Bez dyni na oczach", d.noPumpkin, () -> d.noPumpkin = !d.noPumpkin);
+            toggle(x, 82, "Zasięg bicia", d.range, () -> d.range = !d.range);
+            toggle(r, 82, "Zbroja przeciwnika", d.enemyArmor, () -> d.enemyArmor = !d.enemyArmor);
+            toggle(x, 104, "Czerwony na celu", d.targetColor, () -> d.targetColor = !d.targetColor);
+            button(r, 104, 152, "Kolor celownika: " + More.CROSS_NAMES[d.crossColor], () -> {
+                d.crossColor = (d.crossColor + 1) % More.CROSS_COLORS.length;
+                clearAndInit();
+            });
+            toggle(x, 126, "Waypointy w świecie", d.beacons, () -> d.beacons = !d.beacons);
+        } else if (tab == 5) {
+            int y = 38;
+            for (String message : More.chat) {
+                String label = textRenderer.trimToWidth(message, 296);
+                button(x, y, 308, label, () -> client.keyboard.setClipboard(message));
+                y += 22;
+            }
         } else {
             int r = x + 156;
             toggle(x, 38, "Zbroja", d.armor, () -> d.armor = !d.armor);
@@ -64,8 +95,8 @@ public class ExtraScreen extends Screen {
             toggle(r, 38, "Bez deszczu", d.noRain, () -> d.noRain = !d.noRain);
             String[] times = {"serwera", "dzień", "zachód", "noc"};
             button(r, 60, 152, "Pora: " + times[d.time], () -> { d.time = (d.time + 1) % 4; clearAndInit(); });
-            String[] crosshairs = {"zwykły", "krzyżyk", "kropka", "kółko"};
-            button(r, 82, 152, "Celownik: " + crosshairs[d.crosshair], () -> { d.crosshair = (d.crosshair + 1) % 4; clearAndInit(); });
+            String[] crosshairs = {"zwykły", "krzyżyk", "kropka", "kółko", "X", "kwadrat", "T", "przerwa", "romb"};
+            button(r, 82, 152, "Celownik: " + crosshairs[d.crosshair], () -> { d.crosshair = (d.crosshair + 1) % 9; clearAndInit(); });
             toggle(r, 104, "Combo", d.combo, () -> d.combo = !d.combo);
             toggle(r, 126, "Zasięg ciosu", d.reach, () -> d.reach = !d.reach);
             toggle(r, 148, "Życie moba", d.mobHealth, () -> d.mobHealth = !d.mobHealth);

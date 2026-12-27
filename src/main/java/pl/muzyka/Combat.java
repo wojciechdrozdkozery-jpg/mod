@@ -54,20 +54,29 @@ public class Combat {
                 return;
             }
             if (!MinecraftClient.getInstance().options.getPerspective().isFirstPerson()) return;
-            int x = context.getScaledWindowWidth() / 2, y = context.getScaledWindowHeight() / 2, color = 0xFF00FFAA;
-            if (style == 1) {
-                context.fill(x - 5, y, x + 6, y + 1, color);
-                context.fill(x, y - 5, x + 1, y + 6, color);
-            } else if (style == 2) {
-                context.fill(x - 1, y - 1, x + 2, y + 2, color);
-            } else {
-                for (int i = 0; i < 24; i++) {
-                    double angle = i * Math.PI / 12;
-                    int px = x + (int) Math.round(Math.cos(angle) * 5), py = y + (int) Math.round(Math.sin(angle) * 5);
-                    context.fill(px, py, px + 1, py + 1, color);
-                }
-            }
+            int x = context.getScaledWindowWidth() / 2, y = context.getScaledWindowHeight() / 2;
+            int color = More.CROSS_COLORS[Extras.data.crossColor];
+            if (Extras.data.targetColor && MinecraftClient.getInstance().targetedEntity instanceof LivingEntity)
+                color = 0xFFFF3030;
+            for (int dx = -6; dx <= 6; dx++)
+                for (int dy = -6; dy <= 6; dy++)
+                    if (pixel(style, dx, dy)) context.fill(x + dx, y + dy, x + dx + 1, y + dy + 1, color);
         });
+    }
+
+    /** Kształt celownika: czy zapalić piksel o danym przesunięciu od środka. */
+    private static boolean pixel(int style, int x, int y) {
+        int ax = Math.abs(x), ay = Math.abs(y), far = Math.max(ax, ay);
+        return switch (style) {
+            case 1 -> (x == 0 || y == 0) && far <= 5; // krzyżyk
+            case 2 -> far <= 1; // kropka
+            case 3 -> Math.round(Math.hypot(x, y)) == 5; // kółko
+            case 4 -> ax == ay && ax <= 4; // X
+            case 5 -> far == 4; // kwadrat
+            case 6 -> (y == 0 && ax <= 5) || (x == 0 && y >= 0 && y <= 5); // T
+            case 7 -> (x == 0 || y == 0) && far >= 3 && far <= 6; // z przerwą
+            default -> ax + ay == 5; // romb
+        };
     }
 
     static void draw(DrawContext context, MinecraftClient client) {

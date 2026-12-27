@@ -116,7 +116,8 @@ public class Player {
                     short s = (short) ((buf[i] & 0xff) | (buf[i + 1] << 8));
                     int c = (i / 2) & 1;
                     low[c] += 0.1f * (s - low[c]); // filtr dolnoprzepustowy
-                    int o = (int) ((muffled ? low[c] : s) * v);
+                    float mixed = muffled ? low[c] : s + low[c] * 0.6f * Extras.data.bass;
+                    int o = (int) Math.max(-32768, Math.min(32767, mixed * v));
                     buf[i] = (byte) o;
                     buf[i + 1] = (byte) (o >> 8);
                 }

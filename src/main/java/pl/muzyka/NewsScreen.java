@@ -7,10 +7,9 @@ import net.minecraft.text.Text;
 
 /** Okno „co nowego”, pokazywane raz po aktualizacji. */
 public class NewsScreen extends Screen {
-    static final int VERSION = 16;
-    private static final String[] NEWS = {"Czas mikstur i własny celownik", "Cisza przy niskim życiu i dźwięk pod wodą",
-            "Pora dnia i deszcz tylko u Ciebie", "Combo, zasięg ciosu i życie moba", "Pomiar odległości (J)",
-            "10 bindów (Numpad 1-9 i 0)", "Włączasz to w menu B, zakładka Opcje"};
+    static final int VERSION = 17;
+    private static final String[] NEWS = {"Waypointy widoczne w świecie", "Zasięg bicia i zbroja przeciwnika", "Nowe celowniki (B, Opcje i Więcej)",
+            "Zoom regulowany rolką", "Kopiowanie wiadomości (B, Czat)", "4 nowe animacje ręki (M, Bajery)"};
 
     NewsScreen() { super(Text.literal("Co nowego")); }
 

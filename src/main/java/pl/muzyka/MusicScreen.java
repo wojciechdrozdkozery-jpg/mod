@@ -19,7 +19,7 @@ public class MusicScreen extends Screen {
     private static int page = 0; // otwarta zakładka
     private static final String[] TABS = {"Muzyka", "Wygląd", "Niebo", "Ekran", "Film", "Spotify", "Bajery"};
     private static final String[] VIDEO = {"wyłączony", "w rogu", "przede mną", "własne miejsce"};
-    private static final String[] SWINGS = {"zwykłe", "obrót", "mocne", "pchnięcie", "podskok"};
+    private static final String[] SWINGS = {"zwykłe", "obrót", "mocne", "pchnięcie", "podskok", "młynek", "cięcie", "z góry", "fala"};
     private static final String[] ANIMS = {"wyskok", "spadanie", "z ziemi", "wir", "przybliżenie", "gumka", "fala"};
     private static final String[] TRAILS = {"brak", "nutki", "serduszka", "iskry"};
 

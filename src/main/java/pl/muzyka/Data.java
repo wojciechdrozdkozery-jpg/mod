@@ -10,7 +10,9 @@ public class Data {
     List<Point> points = new ArrayList<>();
     String[] binds = {"", "", "", "", "", "", "", "", "", ""};
     boolean potions = true, combo = true, reach = true, mobHealth = true, lowMute, underwater, noRain;
-    int crosshair, time, seen;
+    int crosshair, time, seen, bass, crossColor;
+    String lang = "pl";
+    boolean noShake, targetColor = true, range = true, enemyArmor = true, noPumpkin, beacons = true;
     String[] notes = {"", "", "", "", ""};
     boolean armor = true, waypoints = true, coords = true, wings = false;
 
