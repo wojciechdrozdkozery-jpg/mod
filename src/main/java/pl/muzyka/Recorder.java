@@ -63,12 +63,9 @@ public class Recorder {
                 .redirectError(new File(output.getParent().toFile(), "ffmpeg.log")).start();
     }
 
-    /** Folder "nagrania" na pulpicie (po polsku "Pulpit", po angielsku "Desktop"). */
+    /** Folder "nagrania" w folderze gry (obok mods i config). */
     private static Path folder() {
-        Path home = Path.of(System.getProperty("user.home"));
-        Path desktop = home.resolve("Pulpit");
-        if (!Files.isDirectory(desktop)) desktop = home.resolve("Desktop");
-        return desktop.resolve("nagrania");
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("nagrania").toAbsolutePath();
     }
 
     private static void write() {
@@ -123,11 +120,14 @@ public class Recorder {
                     process.destroy();
                     process.waitFor(5, TimeUnit.SECONDS);
                 }
+                // sprawdzamy, czy film naprawdę powstał
+                if (!Files.isRegularFile(output) || Files.size(output) == 0) throw new Exception("brak pliku");
                 say("Zapisano: " + output);
+                net.minecraft.util.Util.getOperatingSystem().open(dir.toUri());
             }
         } catch (Exception e) {
             if (process != null) process.destroy();
-            say("Nagrywanie się nie udało. Zajrzyj do Pulpit/nagrania/ffmpeg.log");
+            say("Nagrywanie się nie udało. Zajrzyj do nagrania/ffmpeg.log");
         }
         recording = false;
         NativeImage left;

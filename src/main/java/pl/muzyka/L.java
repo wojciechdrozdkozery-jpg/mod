@@ -152,7 +152,7 @@ public class L {
         add("Spotify odpowiada", "Spotify replied");
         add("Nagrywam. F8 kończy", "Recording. Press F8 to stop");
         add("Nagrywam bez dźwięku. F8 kończy", "Recording without sound. Press F8 to stop");
-        add("Nagrywanie się nie udało. Zajrzyj do Pulpit/nagrania/ffmpeg.log", "Recording failed. Check Pulpit/nagrania/ffmpeg.log");
+        add("Nagrywanie się nie udało. Zajrzyj do nagrania/ffmpeg.log", "Recording failed. Check nagrania/ffmpeg.log");
         add("Zapisuję nagranie...", "Saving the recording...");
         add("Zapisano", "Saved");
         add("Błąd nagrywania", "Recording error");
